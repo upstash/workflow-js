@@ -678,7 +678,7 @@ describe("Workflow Requests", () => {
         "Upstash-Callback-Workflow-Url": WORKFLOW_ENDPOINT,
         "Upstash-Forward-my-custom-header": "my-custom-header-value",
         "Upstash-Workflow-CallType": "toCallback",
-        "content-type": "application/json",
+        // no content-type, since the GET request has no body
         // flow control:
         "Upstash-Flow-Control-Key": "call-flow-key",
         "Upstash-Flow-Control-Value": "parallelism=6, rate=5, period=30s",
