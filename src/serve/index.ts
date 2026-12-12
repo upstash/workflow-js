@@ -43,6 +43,26 @@ import {
 } from "./options";
 
 /**
+ * Parses `rawInitialPayload` for a third-party call result request without running
+ * user schema validation or a custom `initialPayloadParser`.
+ *
+ * Returns `undefined` when the payload is empty (e.g. a lazy-fetched `context.call`
+ * callback whose body is retrieved later in `handleThirdPartyCallResult`) and falls
+ * back to the raw string if it is not valid JSON.
+ */
+const parseThirdPartyInitialPayload = <TInitialPayload>(payload: string): TInitialPayload => {
+  if (!payload) {
+    return undefined as TInitialPayload;
+  }
+
+  try {
+    return JSON.parse(payload) as TInitialPayload;
+  } catch {
+    return payload as TInitialPayload;
+  }
+};
+
+/**
  * Creates an async method that handles incoming requests and runs the provided
  * route function as a workflow.
  *
@@ -212,7 +232,7 @@ export const serveBase = <
       qstashClient: regionalClient,
       workflowRunId,
       initialPayload: isThirdPartyCallResult(request)
-        ? JSON.parse(rawInitialPayload)
+        ? parseThirdPartyInitialPayload<TInitialPayload>(rawInitialPayload)
         : initialPayloadParser(rawInitialPayload),
       headers: recreateUserHeaders(request.headers as Headers),
       steps,
@@ -252,7 +272,7 @@ export const serveBase = <
     // check if request is a third party call result
     const callReturnCheck = await handleThirdPartyCallResult({
       request,
-      requestPayload: rawInitialPayload,
+      requestPayload: requestPayload ? rawInitialPayload : "",
       client: regionalClient,
       workflowUrl,
       telemetry,
