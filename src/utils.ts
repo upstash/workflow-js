@@ -63,6 +63,24 @@ export function getWorkflowRunId(id?: string): string {
 }
 
 /**
+ * Converts the binary string `atob` returns (one character, 0-255, per byte)
+ * to bytes without calling a function per character: every workflow request
+ * decodes its whole step history here, so a per-character callback made each
+ * request cost tens of nanoseconds per byte of history.
+ */
+export function binaryStringToBytes(binString: string): Uint8Array {
+  if (typeof Buffer === "function") {
+    // latin1 maps each character code 0-255 to the same byte value.
+    return Buffer.from(binString, "latin1");
+  }
+  const bytes = new Uint8Array(binString.length);
+  for (let index = 0; index < binString.length; index++) {
+    bytes[index] = binString.charCodeAt(index);
+  }
+  return bytes;
+}
+
+/**
  * When the base64 string has unicode characters, atob doesn't decode
  * them correctly since it only outputs ASCII characters. Therefore,
  * instead of using atob, we properly decode them.
@@ -76,9 +94,7 @@ export function getWorkflowRunId(id?: string): string {
 export function decodeBase64(base64: string) {
   const binString = atob(base64);
   try {
-    // @ts-expect-error m will always be defined
-    const intArray = Uint8Array.from(binString, (m) => m.codePointAt(0));
-    return new TextDecoder().decode(intArray);
+    return new TextDecoder().decode(binaryStringToBytes(binString));
   } catch (error) {
     // this error should never happen essentially. It's only a failsafe
     console.warn(
