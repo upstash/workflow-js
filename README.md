@@ -1,6 +1,7 @@
 # Upstash Workflow SDK
 
 ![npm (scoped)](https://img.shields.io/npm/v/@upstash/workflow)
+[![skills.sh](https://skills.sh/b/upstash/skills)](https://skills.sh/upstash/skills/upstash-workflow-js)
 
 > [!NOTE]  
 > **This project is in GA Stage.**
