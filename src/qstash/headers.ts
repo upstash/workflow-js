@@ -19,7 +19,7 @@ import {
   WORKFLOW_STEP_CONFIG_FEATURE,
   WORKFLOW_URL_HEADER,
 } from "../constants";
-import { BaseLazyStep, LazyCallStep } from "../context/steps";
+import { BaseLazyStep, LazyCallStep, normalizeCallHeaders } from "../context/steps";
 import { Step, StepSettings, Telemetry } from "../types";
 import { getTelemetryHeaders, HeadersResponse } from "../workflow-requests";
 
@@ -308,22 +308,44 @@ class WorkflowHeaders {
   }
 
   private addContentType() {
+    const lazyStep = this.stepInfo?.lazyStep;
+    if (lazyStep instanceof LazyCallStep) {
+      return this.addCallContentType(lazyStep);
+    }
+
     if (this.workflowConfig.useJSONContent) {
       this.headers.rawHeaders["content-type"] = "application/json";
       return "application/json";
     }
 
-    const callHeaders = new Headers(
-      this.stepInfo?.lazyStep instanceof LazyCallStep ? this.stepInfo.lazyStep.headers : {}
-    );
-    const contentType =
-      (callHeaders.get("content-type")
-        ? callHeaders.get("content-type")
-        : this.userHeaders?.get("Content-Type")
-          ? this.userHeaders.get("Content-Type")
-          : undefined) ?? DEFAULT_CONTENT_TYPE;
+    const contentType = this.userHeaders?.get("Content-Type") || DEFAULT_CONTENT_TYPE;
     this.headers.rawHeaders["content-type"] = contentType;
     return contentType;
+  }
+
+  /**
+   * Sets the content type of the request sent by `context.call`.
+   *
+   * The content type of the workflow request is not inherited. When the
+   * call has no content type and no body, no content type is sent.
+   *
+   * Returns the content type to report on the callback. It must not be
+   * empty, so it falls back to the content type of the workflow request
+   * (or JSON) when the call doesn't send one.
+   */
+  private addCallContentType(lazyStep: LazyCallStep) {
+    const { contentType, hasContentType } = normalizeCallHeaders(lazyStep.headers);
+    if (contentType) {
+      this.headers.rawHeaders["content-type"] = contentType;
+      return contentType;
+    }
+
+    if (!hasContentType && lazyStep.body !== undefined) {
+      this.headers.rawHeaders["content-type"] = DEFAULT_CONTENT_TYPE;
+      return DEFAULT_CONTENT_TYPE;
+    }
+
+    return this.userHeaders?.get("Content-Type") || DEFAULT_CONTENT_TYPE;
   }
 
   private prefixHeaders(contentType: string): HeadersResponse {

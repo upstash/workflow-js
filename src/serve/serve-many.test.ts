@@ -468,7 +468,6 @@ describe("serveMany", () => {
             {
               destination: `${MOCK_DESTINATION_HOST}/api/workflowFour`,
               headers: {
-                "content-type": "application/json",
                 "upstash-callback": `${MOCK_DESTINATION_HOST}/api/workflowSeven`,
                 "upstash-callback-feature-set":
                   "LazyFetch,InitialBody,WF_DetectTrigger,WF_TriggerOnConfig",
@@ -493,6 +492,44 @@ describe("serveMany", () => {
                 "upstash-workflow-runid": "wfr_id",
                 "upstash-workflow-sdk-version": "1",
                 "upstash-workflow-url": `${MOCK_DESTINATION_HOST}/api/workflowSeven`,
+              },
+            },
+          ],
+        },
+      });
+    });
+
+    test("should handle workflowFour receiving a bodiless POST without content-type", async () => {
+      const request = new Request(`${WORKFLOW_ENDPOINT}/workflowFour`, {
+        method: "POST",
+      });
+
+      await mockQStashServer({
+        execute: async () => {
+          const response = await handler(request);
+          expect(response.status).toBe(200);
+        },
+        responseFields: { body: [{ messageId: "msgId" }], status: 200 },
+        receivesRequest: {
+          method: "POST",
+          url: `${MOCK_QSTASH_SERVER_URL}/v2/batch`,
+          token,
+          body: [
+            {
+              destination: `${MOCK_DESTINATION_HOST}/api/workflowFour`,
+              headers: {
+                "content-type": "application/json",
+                "upstash-feature-set": "LazyFetch,InitialBody,WF_DetectTrigger,WF_TriggerOnConfig",
+                "upstash-forward-upstash-workflow-sdk-version": "1",
+                "upstash-method": "POST",
+                "upstash-telemetry-framework": "nextjs",
+                "upstash-telemetry-runtime": expect.any(String),
+                "upstash-telemetry-sdk": expect.stringMatching(/^@upstash\/workflow@v1/),
+                "upstash-workflow-createdat": expect.stringMatching(/^\d+$/),
+                "upstash-workflow-init": "true",
+                "upstash-workflow-runid": expect.stringMatching(/^wfr_/),
+                "upstash-workflow-sdk-version": "1",
+                "upstash-workflow-url": `${MOCK_DESTINATION_HOST}/api/workflowFour`,
               },
             },
           ],
