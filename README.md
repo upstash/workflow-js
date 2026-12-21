@@ -139,13 +139,13 @@ in `src/src/index.ts` and platform adapters are in `src/platforms/`.
 
 ## Agent Skills
 
-The [`upstash-workflow-js`](https://skills.sh/upstash/skills/upstash-workflow-js) skill teaches coding agents how to use this SDK. Install it with:
+The [Upstash skills](https://skills.sh/upstash/skills) teach coding agents how to use this SDK and other Upstash products. Install them with:
 
 ```bash
-npx skills add upstash/skills --skill upstash-workflow-js
+npx skills add upstash/skills
 ```
 
-Leave out `--skill` to choose from all Upstash skills. See the [docs](https://upstash.com/docs/agent-resources/skills) for other ways to install them.
+See the [docs](https://upstash.com/docs/agent-resources/skills) for other ways to install them.
 
 ## Telemetry
 
