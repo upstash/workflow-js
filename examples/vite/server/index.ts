@@ -54,7 +54,8 @@ app.post(
   )
 );
 
-// Called by the browser to start a run
+// Called by the browser to start a run. Anyone who can reach this endpoint can do so,
+// so add authentication and rate limiting in a real app.
 app.post("/api/runs", async (c) => {
   const { item } = await c.req.json<{ item?: unknown }>().catch(() => ({ item: undefined }));
   if (typeof item !== "string" || !item.trim() || item.length > 100) {

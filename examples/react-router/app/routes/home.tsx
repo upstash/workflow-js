@@ -7,6 +7,7 @@ export function meta() {
 }
 
 // runs on the server, so the QStash token is not sent to the browser
+// Anyone who can reach this endpoint can start a run. Add authentication and rate limiting in a real app.
 export async function action({ request }: Route.ActionArgs) {
   const message = (await request.formData()).get('message')
   const baseUrl = process.env.UPSTASH_WORKFLOW_URL || new URL(request.url).origin

@@ -11,6 +11,7 @@ app.get("/", (c) => {
 });
 
 // the form on the landing page posts to this route
+// Anyone who can reach this endpoint can start a run. Add authentication and rate limiting in a real app.
 app.post("/trigger", async (c) => {
   try {
     const client = new Client({

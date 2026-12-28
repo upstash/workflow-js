@@ -9,6 +9,8 @@ const client = new Client({
 /**
  * Starts a run of the given workflow. The page calls this endpoint instead of the
  * workflow, because workflows only accept requests signed by QStash.
+ *
+ * Anyone who can reach this endpoint can start a run. Add authentication and rate limiting in a real app.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {

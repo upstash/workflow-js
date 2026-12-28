@@ -9,6 +9,7 @@ const baseUrl = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
   : process.env.UPSTASH_WORKFLOW_URL || "http://localhost:3001"
 
+// Anyone who can reach this endpoint can start a run. Add authentication and rate limiting in a real app.
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });

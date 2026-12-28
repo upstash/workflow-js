@@ -5,6 +5,7 @@ import { Client } from '@upstash/workflow'
 import { useState } from 'react'
 
 // runs on the server, so the QStash token is not sent to the browser
+// Anyone who can reach it can start a run. Add authentication and rate limiting in a real app.
 const triggerWorkflow = createServerFn({ method: 'POST' })
   .validator((message: string) => message)
   .handler(async ({ data: message }) => {

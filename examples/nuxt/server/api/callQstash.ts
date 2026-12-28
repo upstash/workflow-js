@@ -3,6 +3,7 @@ import { defineEventHandler, getRequestURL, readBody, setResponseStatus } from "
 
 const client = new Client({ baseUrl: process.env.QSTASH_URL!, token: process.env.QSTASH_TOKEN! });
 
+// Anyone who can reach this endpoint can start a run. Add authentication and rate limiting in a real app.
 export default defineEventHandler(async (event) => {
   const { route, payload } = await readBody<{ route: string, payload: unknown }>(event);
 
