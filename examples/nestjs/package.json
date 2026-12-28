@@ -23,7 +23,7 @@
     "@nestjs/platform-express": "^12.7.6",
     "@types/express-serve-static-core": "^5.1.5",
     "@upstash/qstash": "^2.13.0",
-    "@upstash/workflow": "file:../../dist",
+    "@upstash/workflow": "latest",
     "express": "^5.3.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"

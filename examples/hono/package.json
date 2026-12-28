@@ -1,7 +1,7 @@
 {
   "name": "hono",
   "scripts": {
-    "dev": "bun run --hot -p 3001 src/index.ts"
+    "dev": "bun run --hot --port 3001 src/index.ts"
   },
   "dependencies": {
     "@upstash/workflow": "latest",
