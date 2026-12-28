@@ -148,7 +148,7 @@ const mainWorkflow = createWorkflow(async (context: WorkflowContext<typeof paylo
     for (let i = 0; i < 5; i++) {
       
       const logs = await workflowClient.logs({
-        workflowRunId: callPostEndpointResponse.workflowRunId
+        filter: { workflowRunId: callPostEndpointResponse.workflowRunId }
       })
 
       if (logs.runs.length === 0 || logs.runs[0].workflowState !== "RUN_FAILED") {

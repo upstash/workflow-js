@@ -17,15 +17,15 @@ export const POST = async (request: NextRequest) => {
 
   try {
     const baseUrl =
-      process.env.UPSTASH_WORKFLOW_URL ??
+      process.env.UPSTASH_WORKFLOW_URL ||
       request.url.replace('/-call-qstash', '')
 
     const { workflowRunId } = await client.trigger({
       url: `${baseUrl}/${route}`,
       body: payload,
       headers: {
-        "test": "value"
-      }
+        test: 'value',
+      },
     })
 
     return new Response(JSON.stringify({ workflowRunId }), { status: 200 })

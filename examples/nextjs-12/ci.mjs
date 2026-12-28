@@ -1,6 +1,7 @@
 // this file is need for the Node 18 test
 
 import { Client } from "@upstash/qstash"
+import { Client as WorkflowClient } from "@upstash/workflow"
 import { Redis } from "@upstash/redis"
 import { serve } from "@upstash/workflow/nextjs"
 
@@ -8,8 +9,11 @@ export const RETRY_COUNT = 10
 export const RETRY_INTERVAL_DURATION = 1000
 export const CHECK_WF_AFTER_INIT_DURATION = 10000
 
+// Stable throwaway destination with a valid TLS cert
+const MOCK_DESTINATION_URL = "https://example.com/"
+
 const qstashClient = new Client({
-  baseUrl: `https://workflow-tests.requestcatcher.com/`,
+  baseUrl: MOCK_DESTINATION_URL,
   token: "mock",
 })
 
@@ -29,7 +33,7 @@ const { POST: serveHandler } = serve(
   }
 )
 
-const request = new Request("https://workflow-tests.requestcatcher.com/")
+const request = new Request(MOCK_DESTINATION_URL)
 const response = await serveHandler(request)
 
 const status = response.status
@@ -48,16 +52,16 @@ const deploymentUrl = process.env.DEPLOYMENT_URL
 if (deploymentUrl) {
   console.log(">>> TESTING WORKFLOW RUN")
 
-  const client = new Client({
+  const client = new WorkflowClient({
     token: process.env.QSTASH_TOKEN,
   })
   const redis = Redis.fromEnv()
 
   const secret = "secret-" + Math.floor(Math.random() * 10000).toString()
-  await client.publishJSON({
+  await client.trigger({
     url: `${deploymentUrl}/api/ci`,
-    method: "POST",
     body: "hello world!",
+    retries: 0,
     headers: {
       "Content-type": "text/plain",
       "secret-header": secret

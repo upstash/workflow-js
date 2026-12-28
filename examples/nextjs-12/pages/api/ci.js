@@ -41,7 +41,6 @@ const { handler } = servePagesRouter(
     }
   },
   {
-    retries: 0,
     url: endpointUrl
   }
 )

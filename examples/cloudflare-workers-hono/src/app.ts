@@ -1,12 +1,32 @@
 import { Hono } from "hono";
 import { serve, WorkflowBindings } from "@upstash/workflow/hono";
 import { landingPage } from "./page";
+import { Client } from "@upstash/workflow";
 import { Redis } from "@upstash/redis/cloudflare";
 
 const app = new Hono<{ Bindings: WorkflowBindings }>();
 
 app.get("/", (c) => {
   return c.html(landingPage);
+});
+
+// the form on the landing page posts to this route
+app.post("/trigger", async (c) => {
+  try {
+    const client = new Client({
+      baseUrl: c.env.QSTASH_URL,
+      token: c.env.QSTASH_TOKEN,
+    });
+    const baseUrl = c.env.UPSTASH_WORKFLOW_URL || new URL(c.req.url).origin;
+
+    const { workflowRunId } = await client.trigger({
+      url: `${baseUrl}/workflow`,
+      body: await c.req.json(),
+    });
+    return c.json({ workflowRunId });
+  } catch (error) {
+    return c.json({ error: `Error when triggering the workflow: ${error}` }, 500);
+  }
 });
 
 const someWork = (input: string) => {
@@ -28,9 +48,6 @@ app.post(
         const output = someWork(result1);
         console.log("step 2 input", result1, "output", output);
       });
-    },
-    {
-      receiver: undefined,
     },
   ),
 );
@@ -67,9 +84,6 @@ app.post(
         )
       }
     },
-    {
-      retries: 0,
-    }
   )
 );
 

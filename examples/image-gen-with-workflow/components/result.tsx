@@ -112,7 +112,7 @@ function Table({
                   the QStash cost, which is $1 per 100k messages
                 </a>
                 . 
-                <a href="https://upstash.com/docs/qstash/workflow/pricing" target="_blank">
+                <a href="https://upstash.com/docs/workflow/pricing" target="_blank">
                   Each workflow run in this example makes 4 QStash requests
                 </a>. Image generation cost is not included in either method.
               </>

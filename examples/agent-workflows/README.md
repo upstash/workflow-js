@@ -2,7 +2,7 @@
 
 A tiny, opinionated "SDK" built on top of Upstash Workflow that makes durable,
 multi-agent apps feel like writing a few lines of config. You define agents,
-serve them with one call, and call them with a type-safe function — while every
+serve them with one call, and call them with a type-safe function, while every
 agent streams what it's doing to the browser in real time.
 
 ## The whole surface (3 imports)
@@ -22,7 +22,7 @@ import { useRealtime } from "./app/_sdk/realtime-client";
 
 ## Defining and serving agents
 
-See [`app/agents.ts`](./app/agents.ts) — an orchestrator that delegates to a
+See [`app/agents.ts`](./app/agents.ts): an orchestrator that delegates to a
 researcher and a writer:
 
 ```ts
@@ -72,7 +72,10 @@ channel.
 ## Run it
 
 1. `pnpm install`
-2. Fill in `.env` (Redis + QStash are set; **add your `OPENAI_API_KEY`**).
-3. Start the local QStash dev server (already running in this setup).
-4. `pnpm dev`, open http://localhost:3000, type a request, and watch the agents
+2. `cp .env.example .env` and fill it in. You need an
+   [Upstash Redis](https://console.upstash.com/redis) database and an
+   [OpenAI API key](https://platform.openai.com/api-keys).
+3. Start the local QStash server with `npx @upstash/qstash-cli dev` and copy the
+   `QSTASH_URL` and `QSTASH_TOKEN` it prints to `.env`.
+4. `pnpm dev`, open http://localhost:3001, type a request, and watch the agents
    work live.

@@ -14,7 +14,7 @@ export type RedisEntry = {
 export type FetchParameters = {
   url: string
   method: 'POST'
-  body: object
+  body: string
   headers: Record<string, string>
 }
 
@@ -29,8 +29,7 @@ export type IdeogramResponse = {
 export type OpenAIResponse = {
   created: number
   data: Array<{
-    revised_prompt: string
-    url: string
+    b64_json: string
   }>
 }
 

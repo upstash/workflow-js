@@ -33,6 +33,6 @@ export const startWorkflow = async (
 }
 
 export const getWorkflowLogs = async (workflowRunId: string) => {
-  const results = await workflowClient.logs({ workflowRunId })
+  const results = await workflowClient.logs({ filter: { workflowRunId } })
   return results
 }

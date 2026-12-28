@@ -24,7 +24,7 @@ export const { POST, GET } = testServe(
 
     const errorBody = await context.run("check run logs", async () => {
       for (let counter = 0; counter < 5; counter++) {
-        const { runs } = await workflowClient.logs({ workflowRunId })
+        const { runs } = await workflowClient.logs({ filter: { workflowRunId } })
         if (runs.length === 1) {
           const run = runs[0];
           expect(run.workflowState, "RUN_FAILED")

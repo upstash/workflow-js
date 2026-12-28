@@ -1,8 +1,8 @@
 # Upstash Workflow Solid.js Example
 
-This project has some routes showcasing how Upstash Workflow can be used in a Solid.js project. You can learn more in [Workflow documentation for Solid.js](https://upstash.com/docs/qstash/workflow/quickstarts/solidjs).
+This project has some routes showcasing how Upstash Workflow can be used in a Solid.js project. You can learn more in [Workflow documentation for Solid.js](https://upstash.com/docs/workflow/quickstarts/solidjs).
 
-Under the `src/routes` directory, you will find 7 files. `index.tsx` is the landing page. Rest except the `-call-qstash` are the routes corresponding to a workflow API.
+Under the `src/routes` directory, `index.tsx` is the landing page. Rest except the `-call-qstash` are the routes corresponding to a workflow API.
 
 Here is what these `-call-qstash` endpoint does: The user calls `-call-qstash` with information about which endpoint is to be called in the body. `-call-qstash` publishes a message to QStash. QStash then calls the specified endpoint.
 

@@ -1,6 +1,6 @@
 // src/routes/demo/api/serve-many/$workflowName.ts
 import { createFileRoute } from '@tanstack/react-router'
-import { createWorkflow, serveMany } from "@upstash/workflow/nextjs"
+import { createWorkflow, serveMany } from "@upstash/workflow/tanstack"
 import type { WorkflowContext } from "@upstash/workflow"
 
 const workflowOne = createWorkflow(async (context) => {
@@ -32,21 +32,13 @@ const workflowTwo = createWorkflow(async (context: WorkflowContext<string>) => {
   })
 
   return "workflow two done"
-}, {
-  retries: 0
-})
-
-const { POST: serveManyHandler } = serveMany({
-  workflowOne,
-  workflowTwo,
 })
 
 export const Route = createFileRoute('/demo/api/serve-many/$workflowName')({
   server: {
-    handlers: {
-      POST: async (ctx) => {
-        return serveManyHandler(ctx.request)
-      },
-    },
+    handlers: serveMany({
+      workflowOne,
+      workflowTwo,
+    }),
   },
 })

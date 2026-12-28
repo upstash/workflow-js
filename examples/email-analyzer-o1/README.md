@@ -1,6 +1,8 @@
-# Email Analysis Workflow with OpenAI o1
+# Email Analysis Workflow with an OpenAI reasoning model
 
-This project allows you to automatically analyze email threads and their attachments using AI.  When you forward an email to specific email address, Zapier will trigger a webhook that processes the content and sends back an AI generated response suggestion.
+This project allows you to automatically analyze email threads and their attachments using AI. When you forward an email to a specific email address, Zapier will trigger a webhook that processes the content and sends back an AI generated response suggestion.
+
+The example was written for `o1`, which OpenAI has shut down. It now uses `gpt-6.2-sol`.
 
 ## Setup Instructions
 
@@ -10,6 +12,8 @@ This application uses **Resend** to send emails and **OpenAI** for LLMs. To run 
 ```
 OPENAI_API_KEY=
 QSTASH_TOKEN=
+QSTASH_CURRENT_SIGNING_KEY=
+QSTASH_NEXT_SIGNING_KEY=
 RESEND_API_KEY=
 ```
 ### 2. Deploy Your API Endpoint
@@ -20,7 +24,7 @@ First, deploy your API endpoint that will receive the webhook from Zapier. The e
 https://your-domain.com/api/analyze
 ```
 
-You can also use `ngrok` to setup a publicly accessible endpoint on your local. See [local development guide](https://upstash.com/docs/workflow/howto/local-development)
+To develop locally, run the QStash development server and expose the app with a tunnel such as `ngrok`, so that Zapier can reach it. See the [local development guide](https://upstash.com/docs/workflow/howto/local-development/development-server)
 
 ### 3. Configure Zapier Integration
 
@@ -36,7 +40,7 @@ You can also use `ngrok` to setup a publicly accessible endpoint on your local. 
 
 ![flow](./img/flow.png)
 
-#### Step 4: Configure Webhook Action
+#### Step 3: Configure Webhook Action
 1. Add a new action step
 2. Choose "Webhooks by Zapier"
 3. Select "POST" as the action event

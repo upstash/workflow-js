@@ -33,7 +33,7 @@ const workflow = createWorkflow(async (context: WorkflowContext) => {
   await context.run("verify step", async () => {
 
     for (let i = 0; i < 30; i++) {
-      const workflowLogs = await client.logs({ workflowRunId: `wfr_${workflowRunId}` })
+      const workflowLogs = await client.logs({ filter: { workflowRunId: `wfr_${workflowRunId}` } })
       const workflowRun = workflowLogs.runs[0]
 
       if (workflowRun && workflowRun.steps[1] && workflowRun.steps[1].type === "parallel") {

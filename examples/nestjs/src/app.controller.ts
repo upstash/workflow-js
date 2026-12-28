@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Req, Res, Next } from '@nestjs/common';
-import { AppService } from './app.service';
+import { AppService } from './app.service.js';
 import { serve } from '@upstash/workflow/express';
-import { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { Client } from '@upstash/qstash';
 
@@ -27,11 +27,11 @@ export class AppController {
 
   @Get()
   getHello(): string {
-    return this.configService.get<string>('QSTASH_URL') || 'missing';
+    return this.appService.getHello();
   }
 
   @Post('workflow')
-  async upstashWorkflow(
+  upstashWorkflow(
     @Req() req: Request,
     @Res() res: Response,
     @Next() next: NextFunction,

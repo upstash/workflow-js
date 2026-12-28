@@ -160,7 +160,7 @@ const testEndpoint = ({
       let logs: Awaited<ReturnType<typeof client.logs>> | undefined
       for (let i=1; i<=RETRY_COUNT; i++) {
         logs = await client.logs({
-          workflowRunId
+          filter: { workflowRunId }
         })
         if (logs.runs.length === 1) {
           break

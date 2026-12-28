@@ -4,7 +4,7 @@ This demo showcases the integration of [**Upstash Workflow**](https://upstash.co
 
 The demo includes two examples:
 - **Basic Workflow:** A simple multi-step workflow that runs automatically
-- **Human-in-the-Loop:** Uses [`waitForEvent`](https://upstash.com/docs/workflow/basics/context/waitForEvent) to pause execution and wait for user input before continuing
+- **Human-in-the-Loop:** Uses [`waitForEvent`](https://upstash.com/docs/workflow/basics/context) to pause execution and wait for user input before continuing
 
 ## Setup
 

@@ -110,7 +110,7 @@ export default function CallWorkflow({
         <CodeBlock>
           {`import { serve } from '@upstash/workflow/nextjs'
 import { Redis } from '@upstash/redis'
-import { ImageResponse } from 'utils/types'
+import { IdeogramResponse } from 'utils/types'
 
 const redis = Redis.fromEnv()
 
@@ -118,26 +118,22 @@ export const { POST } = serve<{ prompt: string }>(async (context) => {
   // get prompt from request
   const { prompt } = context.requestPayload
 
-  // make the call to Idogram through QStash
+  // make the call to Ideogram through QStash
   const { body: result } = await context.call(
     'call image generation API',
     {
-      url: 'https://api.ideogram.ai/generate',
+      url: 'https://api.ideogram.ai/v2/image/generate/ideogram-4-5',
       method: 'POST',
-      body: {
-        image_request: {
-          model: 'V_2',
-          prompt,
-          aspect_ratio: 'ASPECT_1_1',
-          magic_prompt_option: 'AUTO',
-        },
-      },
+      body: JSON.stringify({
+        prompt,
+        aspect_ratio: '1x1',
+      }),
       headers: {
         'Content-Type': 'application/json',
         'Api-Key': process.env.IDEOGRAM_API_KEY!,
       },
     }
-  ) as { body: ImageResponse };
+  ) as { body: IdeogramResponse };
 
   // save the image url in redis
   // so that UI can access it

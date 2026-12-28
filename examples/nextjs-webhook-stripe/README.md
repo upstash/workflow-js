@@ -1,6 +1,6 @@
-# Upstash Workflow Nextjs Example with Webhooks Example
+# Upstash Workflow Next.js Example with Webhooks
 
-This example demonstrates how to use Upstash Workflow with Next.js to handle Clerk webhook events, manage Stripe subscriptions, and send automated emails. 
+This example demonstrates how to use Upstash Workflow with Next.js to handle Clerk webhook events, manage Stripe subscriptions, and send automated emails.
 
 ## Features
 
@@ -9,7 +9,7 @@ This example demonstrates how to use Upstash Workflow with Next.js to handle Cle
 - Automated email sending with Resend
 - Trial period management
 - Event-driven workflow orchestration
-- 
+
 ## Prerequisites
 
 - Clerk account and API keys
@@ -25,27 +25,34 @@ This example demonstrates how to use Upstash Workflow with Next.js to handle Cle
 npm install
 ```
 
-2. Set up your environment variables in `.env.local`:
+2. Copy `.env.example` to `.env.local` and fill it in:
 
-```shell .env.local
-QSTASH_URL=
-QSTASH_TOKEN=
-CLERK_WEBHOOK_SECRET=
-STRIPE_SECRET_KEY=
-RESEND_API_KEY=
-```
+| Variable | Value |
+| --- | --- |
+| `QSTASH_URL`, `QSTASH_TOKEN` | Printed by the [QStash development server](https://upstash.com/docs/workflow/howto/local-development/development-server) (`npx @upstash/qstash-cli@latest dev`). In production, set only the token, from the [Upstash Console](https://console.upstash.com/qstash). |
+| `UPSTASH_WORKFLOW_URL` | Only for local development: `http://localhost:3000`. |
+| `NEXT_PUBLIC_URL` | URL of your app, used for the links in the emails. |
+| `CLERK_WEBHOOK_SECRET` | Signing secret of the Clerk webhook for `/api/workflow/onboarding`, with the `user.created` event. |
+| `STRIPE_SECRET_KEY` | Secret key of your Stripe account. |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret of the Stripe webhook for `/api/workflow/stripe`, with the `payment_method.attached` event. |
+| `STRIPE_PRICE_ID` | Id of the recurring price which the trial is for. |
+| `RESEND_API_KEY` | API key of Resend. Change the `from` addresses in the onboarding workflow to a domain you verified. |
 
-3. Open a local tunnel to your development server:
+Don't set `QSTASH_CURRENT_SIGNING_KEY` and `QSTASH_NEXT_SIGNING_KEY`: Clerk calls the onboarding workflow directly, so the first request is signed by Clerk and not by QStash.
+
+3. To receive webhooks on your computer, open a tunnel to your development server and use its URL in the Clerk and Stripe dashboards:
 
 ```bash
 ngrok http 3000
 ```
 
-Set the UPSTASH_WORKFLOW_URL environment variable to the ngrok URL.
-
 4. Start the development server.
 
-Then, run the `create-user.sh` script in the `sh` folder.
+```bash
+npm run dev
+```
+
+Then, create a user in Clerk to start the workflow. You can use the `create-user.sh` script in the `sh` folder.
 
 ```bash
 ./sh/create-user.sh
@@ -60,9 +67,6 @@ The example implements the following workflow:
 3. Create Stripe customer
 4. Send welcome email
 5. Set up trial subscription
-6. Wait for `await-payment-method` event. If a payment method is added to user, `/api/workflow/stripe` endpoint will be triggered by Stripe workflow.
+6. Wait for `await-payment-method` event. If a payment method is added to user, `/api/workflow/stripe` endpoint will be triggered by the Stripe webhook.
 7. Handle trial period completion
 8. Send appropriate follow-up emails
-
-## Contributing
-Contributions are welcome! Please read our contributing guidelines before submitting pull requests.

@@ -12,7 +12,7 @@ import { NextRequest } from 'next/server'
 import { waitUntil } from '@vercel/functions'
 
 import { ratelimit, redis, validateRequest } from 'utils/redis'
-import { getFetchParameters } from 'utils/request'
+import { getFetchParameters, getImageUrl } from 'utils/request'
 import { CallPayload, ImageResponse, RedisEntry } from 'utils/types'
 import { PROMPTS, RATELIMIT_CODE } from 'utils/constants'
 
@@ -61,7 +61,7 @@ export const POST = async (request: NextRequest) => {
  * export const POST = serve(...)
  * ```
  *
- * See docs to learn more https://upstash.com/docs/qstash/workflow/basics/serve
+ * See docs to learn more https://upstash.com/docs/workflow/basics/serve
  */
 const { POST: serveMethod } = serve<CallPayload>(async (context) => {
   // get prompt from payload
@@ -91,7 +91,7 @@ const { POST: serveMethod } = serve<CallPayload>(async (context) => {
       callKey,
       {
         time: (await redis.get(getTimeKey(callKey))) ?? 0,
-        url: body.data[0].url,
+        url: getImageUrl(body),
       },
       { ex: 120 },
     ) // expire in 120 seconds

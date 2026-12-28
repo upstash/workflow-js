@@ -20,7 +20,4 @@ export default serve<{ text: string }>(
       console.log('step 2 input', result1, 'output', output);
     });
   },
-  {
-    receiver: undefined,
-  },
 )

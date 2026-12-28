@@ -90,7 +90,7 @@ const mainWorkflow = createWorkflow(async (context: WorkflowContext<string>) => 
   await context.run("check single call logs", async () => {
     for (let i = 0; i < 5; i++) {
       const logs = await workflowClient.logs({
-        workflowRunId: singleCallResult.body.workflowRunId
+        filter: { workflowRunId: singleCallResult.body.workflowRunId }
       })
 
       if (logs.runs.length === 0 || logs.runs[0].workflowState !== "RUN_FAILED") {
@@ -127,7 +127,7 @@ const mainWorkflow = createWorkflow(async (context: WorkflowContext<string>) => 
   await context.run("check parallel call logs", async () => {
     for (let i = 0; i < 5; i++) {
       const logs = await workflowClient.logs({
-        workflowRunId: parallelCallResult.body.workflowRunId
+        filter: { workflowRunId: parallelCallResult.body.workflowRunId }
       })
 
       if (logs.runs.length === 0 || logs.runs[0].workflowState !== "RUN_FAILED") {

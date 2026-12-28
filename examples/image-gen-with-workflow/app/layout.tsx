@@ -29,7 +29,7 @@ export default function RootLayout({
     <html lang="en" className={cx('scroll-smooth', defaultFont.variable)}>
       <body
         className={cx(
-          'bg-gradient-to-b from-white to-emerald-50 text-sm text-zinc-800 antialiased sm:text-base',
+          'bg-linear-to-b from-white to-emerald-50 text-sm text-zinc-800 antialiased sm:text-base',
           'selection:bg-emerald-200 selection:text-emerald-800',
         )}
       >

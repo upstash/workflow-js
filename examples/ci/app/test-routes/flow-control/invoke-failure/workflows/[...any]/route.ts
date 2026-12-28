@@ -61,7 +61,7 @@ const coordinator = createWorkflow(async (context: WorkflowContext<unknown>) => 
 
   await context.run("check worker log", async () => {
     for (let attempt = 0; attempt < 10; attempt++) {
-      const { runs } = await client.logs({ workflowRunId: `wfr_${workerRunId}` });
+      const { runs } = await client.logs({ filter: { workflowRunId: `wfr_${workerRunId}` } });
       const run = runs[0];
 
       if (!run || run.workflowState !== "RUN_FAILED") {

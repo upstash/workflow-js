@@ -39,7 +39,7 @@ export type DefineAgentConfig<TName extends string, TInput> = {
   input: z.ZodType<TInput>;
   /** System prompt describing the agent's role and how to use its tools. */
   background: string;
-  /** OpenAI model name. @default "gpt-4o-mini" */
+  /** OpenAI model name. @default "gpt-6-luna" */
   model?: string;
   /** Max LLM calls before the agent must stop. @default 5 */
   maxSteps?: number;
@@ -113,7 +113,7 @@ export function defineAgent<TName extends string, TInput>(
     });
 
     const agents = agentWorkflow(context);
-    const llm = agents.openai(model ?? "gpt-4o-mini");
+    const llm = agents.openai(model ?? "gpt-6-luna");
 
     const agentTools: Record<string, Tool> = {
       // Built-in narration tool: the agent says what it is doing, live.

@@ -2,7 +2,13 @@ import { openai } from "@ai-sdk/openai";
 import { realtime } from "@/lib/realtime";
 import { redis } from "@/lib/redis";
 import { serve } from "@upstash/workflow/nextjs";
-import { convertToModelMessages, streamText, tool, UIMessage } from "ai";
+import {
+  convertToModelMessages,
+  streamText,
+  tool,
+  toUIMessageStream,
+  UIMessage,
+} from "ai";
 import { z } from "zod";
 
 export const GET = async (req: Request) => {
@@ -13,16 +19,27 @@ export const GET = async (req: Request) => {
 
   const channel = realtime.channel(id);
 
-  const stream = new ReadableStream({
+  const stream = new ReadableStream<string>({
     async start(controller) {
-      await channel.history().on("ai.chunk", (chunk) => {
-        controller.enqueue(`data: ${JSON.stringify(chunk)}\n\n`);
-        if (chunk.type === "finish") controller.close();
+      // replay the chunks that were already emitted, then keep listening
+      await channel.subscribe({
+        events: ["ai.chunk"],
+        history: true,
+        onData({ data: chunk }) {
+          controller.enqueue(`data: ${JSON.stringify(chunk)}\n\n`);
+          if (chunk.type === "finish") {
+            channel.unsubscribe();
+            controller.close();
+          }
+        },
       });
+    },
+    cancel() {
+      channel.unsubscribe();
     },
   });
 
-  return new Response(stream, {
+  return new Response(stream.pipeThrough(new TextEncoderStream()), {
     headers: { "Content-Type": "text/event-stream" },
   });
 };
@@ -36,21 +53,25 @@ export const { POST } = serve(async (workflow) => {
   await workflow.run("ai-generation", async () => {
     await redis.set(`history:${id}`, messages);
     const result = streamText({
-      model: openai("gpt-4o"),
+      model: openai("gpt-6-luna"),
       tools: {
         weather,
       },
-      system:
+      toolApproval: {
+        weather: "user-approval",
+      },
+      instructions:
         "Use markdown and headings 1-3 to nicely format your response. Use a few emojis. " +
         "When a tool execution is not approved by the user, do not retry it.",
 
-      messages: convertToModelMessages(messages),
+      messages: await convertToModelMessages(messages),
     });
 
-    const stream = result.toUIMessageStream({
+    const stream = toUIMessageStream({
+      stream: result.stream,
       generateMessageId: () => crypto.randomUUID(),
       originalMessages: messages,
-      onFinish: async ({ messages }) => {
+      onEnd: async ({ messages }) => {
         await redis.set(`history:${id}`, messages);
       },
     });
@@ -62,7 +83,7 @@ export const { POST } = serve(async (workflow) => {
   });
 });
 
-export const weather = tool({
+const weather = tool({
   description: "Get the current weather for a specific location.",
   execute: async ({ location }: { location: string }) => {
     // Mock weather data
@@ -89,5 +110,4 @@ export const weather = tool({
       .max(100)
       .describe("The city or location to get weather for"),
   }),
-  needsApproval: true,
 });
