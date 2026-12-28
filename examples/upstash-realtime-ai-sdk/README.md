@@ -60,6 +60,8 @@ OPENAI_API_KEY=your_openai_api_key
 # QStash/Workflow Configuration
 QSTASH_URL=http://127.0.0.1:8080
 QSTASH_TOKEN=
+QSTASH_CURRENT_SIGNING_KEY=
+QSTASH_NEXT_SIGNING_KEY=
 ```
 
 ### 3. Upstash Setup
@@ -72,7 +74,7 @@ QSTASH_TOKEN=
 
 2. **Start a QStash Server**:
    - Run `npx @upstash/qstash-cli dev` in the terminal to start the local QStash dev server.
-   - Set the `QSTASH_URL` and `QSTASH_TOKEN` that it prints in your `.env.local` file
+   - Set the credentials that it prints in your `.env.local` file
 
 ### 4. Run the Application
 
@@ -112,6 +114,7 @@ integrated with useChat hook.
 src/
 ├── app/
 │   ├── api/chat/route.ts      # Chat API endpoint with workflow
+│   ├── api/chat/trigger/route.ts # Starts the workflow for the browser
 │   ├── layout.tsx             # Root layout component
 │   └── page.tsx               # Main page component
 ├── components/

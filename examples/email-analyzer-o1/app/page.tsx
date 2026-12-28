@@ -5,14 +5,14 @@ export default function Home() {
       <p className="mt-2 text-zinc-600 dark:text-zinc-400">
         Reads a forwarded email and its PDF attachment, asks an OpenAI model for a
         reply and sends the suggestion back. This app has no UI of its own: Zapier
-        starts the workflow with a webhook.
+        starts the workflow through QStash.
       </p>
 
       <ul className="mt-8 divide-y divide-zinc-300 rounded-md border border-zinc-300 bg-white dark:divide-zinc-700 dark:border-zinc-700 dark:bg-zinc-900">
         <li className="p-3">
           <code>POST /api/analyze</code>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Add this URL to the webhook step of your Zap.
+            Your Zap triggers this workflow through QStash. The setup guide has the steps.
           </p>
         </li>
       </ul>

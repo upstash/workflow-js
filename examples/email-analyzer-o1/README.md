@@ -18,13 +18,13 @@ RESEND_API_KEY=
 ```
 ### 2. Deploy Your API Endpoint
 
-First, deploy your API endpoint that will receive the webhook from Zapier. The endpoint should be accessible at 
+First, deploy your API endpoint that runs the workflow. The endpoint should be accessible at 
 
 ```
 https://your-domain.com/api/analyze
 ```
 
-To develop locally, run the QStash development server and expose the app with a tunnel such as `ngrok`, so that Zapier can reach it. See the [local development guide](https://upstash.com/docs/workflow/howto/local-development/development-server)
+To develop locally, run the QStash development server and start the workflow with `curl` instead of Zapier. See the [local development guide](https://upstash.com/docs/workflow/howto/local-development/development-server)
 
 ### 3. Configure Zapier Integration
 
@@ -45,7 +45,8 @@ To develop locally, run the QStash development server and expose the app with a 
 2. Choose "Webhooks by Zapier"
 3. Select "POST" as the action event
 4. Configure the webhook with these settings:
-  - **URL**: Your API endpoint (e.g., `https://your-domain.com/api/analyze`)
+  - **URL**: `https://qstash.upstash.io/v2/trigger/https://your-domain.com/api/analyze`. This starts the workflow through QStash. With the signing keys set, the endpoint rejects requests that come from Zapier directly
+  - **Headers**: `Authorization` with the value `Bearer <QSTASH_TOKEN>`
   - **Payload Type**: `json`
   - **Data**:
     ```json

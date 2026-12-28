@@ -39,3 +39,5 @@ You can observe the logs at [Upstash console under the Workflow tab](https://con
 For local development setup, refer to the [Local Development section in our documentation](https://upstash.com/docs/workflow/howto/local-development/development-server).
 
 If you set `IDEOGRAM_API_KEY`, the app will call Ideogram. To make the app work with OpenAI `gpt-image-2.6-flare` model, set `OPENAI_API_KEY` env variable instead of `IDEOGRAM_API_KEY`. If you want to simply develop the app, you can leave both env variables empty; the app will return a mock url as image.
+
+The page calls the workflow endpoint directly from the browser, so the app doesn't work with `QSTASH_CURRENT_SIGNING_KEY` and `QSTASH_NEXT_SIGNING_KEY` set, and anyone can call the endpoint. In a real app, set these keys and start the workflow from your server with [`client.trigger`](https://upstash.com/docs/workflow/basics/client/trigger).

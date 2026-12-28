@@ -121,7 +121,7 @@ export const Chat = ({
 
         const [res] = await Promise.all([
           fetch(input + `?id=${id}`, { method: "GET" }),
-          fetch(input, init),
+          fetch(input + "/trigger", init),
         ]);
 
         return res;
