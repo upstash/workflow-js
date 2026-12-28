@@ -1,12 +1,4 @@
-import { createSignal, onCleanup, Suspense } from 'solid-js'
-import {
-  Step,
-  StepItem,
-  StepNumber,
-  StepTitle,
-  StepContent,
-  StepDesc,
-} from '../step-list'
+import { createSignal, For, Show } from 'solid-js'
 
 const routes = [
   'path',
@@ -16,258 +8,118 @@ const routes = [
   'northStar',
 ]
 
-const HomePage = () => {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <Page />
-    </Suspense>
-  )
-}
+const initialRequestBody = '{"date":123,"email":"my@mail.com","amount":10}'
 
-const Page = () => {
-  const [requestBody, setRequestBody] = createSignal(
-    '{"date":123,"email":"my@mail.com","amount":10}'
-  )
-  const [loading, setLoading] = createSignal(false)
+export default function HomePage() {
   const [route, setRoute] = createSignal('path')
+  const [requestBody, setRequestBody] = createSignal(initialRequestBody)
+  const [loading, setLoading] = createSignal(false)
+  const [workflowRunId, setWorkflowRunId] = createSignal('')
+  const [error, setError] = createSignal('')
 
-  const handleSend = async (e: Event) => {
-    e.preventDefault()
-
-    const url = `/-call-qstash`
-
+  const handleSend = async (event: SubmitEvent) => {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+    setWorkflowRunId('')
     try {
-      setLoading(true)
-      const response = await fetch(url, {
-        headers: {
-          'Content-Type': 'application/json',
-        },
+      const response = await fetch('/-call-qstash', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           route: route(),
           payload: JSON.parse(requestBody()),
         }),
       })
-      console.log('Response:', await response.json())
+      const data = await response.json()
+      if (!response.ok)
+        throw new Error(
+          data.error ?? `Request failed with status ${response.status}`,
+        )
+      setWorkflowRunId(data.workflowRunId)
     } catch (error) {
-      console.error('Error:', error)
+      setError(error instanceof Error ? error.message : String(error))
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <main className="h-screen">
-      <div className="max-w-screen-sm px-8 pt-16 mx-auto pb-44">
-        <header>
-          <img
-            className="w-10 mb-8"
-            src="/upstash-logo.svg"
-            alt="upstash logo"
-          />
+    <main class="mx-auto max-w-160 px-4 py-12">
+      <h1 class="text-2xl font-semibold">Upstash Workflow with SolidStart</h1>
+      <p class="mt-2 text-zinc-600 dark:text-zinc-400">
+        Pick a workflow, edit the request body and start a run. Every step runs
+        in its own request, so watch the server logs to follow it.
+      </p>
 
-          <h1 className="text-2xl font-semibold text-balance">
-            Get Started with Upstash Workflow
-          </h1>
-          <h2 className="text-lg text-balance opacity-60">
-            This is a simple example to demonstrate Upstash Workflow with
-            SolidJS. Start a workflow by selecting a route and providing a
-            request body.
-          </h2>
+      <form
+        onSubmit={handleSend}
+        class="mt-8 grid gap-4 rounded-md border border-zinc-300 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900"
+      >
+        <label class="grid gap-1 text-sm font-medium">
+          Workflow
+          <select
+            class="rounded-md border border-zinc-300 bg-white px-3 py-2 font-normal dark:border-zinc-700 dark:bg-zinc-950"
+            value={route()}
+            onChange={(event) => setRoute(event.currentTarget.value)}
+          >
+            <For each={routes}>
+              {(name) => <option value={name}>{name}</option>}
+            </For>
+          </select>
+        </label>
+        <label class="grid gap-1 text-sm font-medium">
+          Request body (JSON)
+          <textarea
+            class="rounded-md border border-zinc-300 bg-white px-3 py-2 font-mono font-normal dark:border-zinc-700 dark:bg-zinc-950"
+            rows={3}
+            onInput={(event) => setRequestBody(event.currentTarget.value)}
+          >
+            {initialRequestBody}
+          </textarea>
+        </label>
+        <button
+          class="justify-self-start rounded-md bg-[#00c98d] px-3 py-2 text-sm font-medium text-zinc-900 disabled:opacity-60"
+          disabled={loading()}
+        >
+          {loading() ? 'Starting...' : 'Start workflow'}
+        </button>
+      </form>
 
-          <div className="flex flex-wrap items-center gap-2 mt-4">
-            <a
-              className="inline-flex items-center gap-1 px-3 py-2 bg-gray-100 rounded-md hover:bg-emerald-100"
-              href="https://upstash.com/docs/qstash/workflow/quickstarts/solidjs"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M14 3v4a1 1 0 0 0 1 1h4" />
-                <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
-                <path d="M10 13l-1 2l1 2" />
-                <path d="M14 13l1 2l-1 2" />
-              </svg>
-              Docs
-            </a>
-            <a
-              className="inline-flex items-center gap-1 px-3 py-2 bg-gray-100 rounded-md hover:bg-emerald-100"
-              href="https://github.com/upstash/workflow-js/tree/main/examples/solidjs"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" />
-              </svg>
-              Repository
-            </a>
-          </div>
-        </header>
+      <Show when={workflowRunId()}>
+        <p role="status" class="mt-4 text-sm break-all">
+          Started run <code>{workflowRunId()}</code>
+        </p>
+      </Show>
+      <Show when={error()}>
+        <p
+          role="alert"
+          class="mt-4 text-sm break-all text-red-700 dark:text-red-300"
+        >
+          {error()}
+        </p>
+      </Show>
 
-        {/* step-by-step */}
-        <Step className="mt-16 md:mt-16">
-          <StepItem>
-            <StepNumber order={0} />
-
-            <StepTitle>Local development with ngrok</StepTitle>
-            <StepDesc>
-              <p>
-                Upstash Workflow requires a publicly accessible API endpoint to
-                function.
-              </p>
-              <p className="underline">
-                If you are not working on a local server, skip this step.
-              </p>
-            </StepDesc>
-
-            <StepContent>
-              <a
-                className="inline-flex items-center gap-1 px-3 py-2 bg-gray-100 rounded-md hover:bg-emerald-100"
-                href="https://upstash.com/docs/qstash/workflow/howto/local-development"
-                target="_blank"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                  <path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6" />
-                  <path d="M11 13l9 -9" />
-                  <path d="M15 4h5v5" />
-                </svg>
-                ngrok setup
-              </a>
-            </StepContent>
-          </StepItem>
-
-          {/* step-1 */}
-          <StepItem>
-            <StepNumber order={1} />
-
-            <StepTitle>Send Request</StepTitle>
-            <StepDesc>
-              Each example has its own payload structure. To find the related
-              payload type, navigate to the corresponding route file in your
-              left sidebar.
-            </StepDesc>
-
-            <StepContent>
-              <form
-                onSubmit={handleSend}
-                className="grid gap-4 p-6 rounded-xl bg-emerald-500/10"
-              >
-                <div>
-                  <label className="text-xs uppercase opacity-60">Route</label>
-                  <select
-                    value={route()}
-                    onChange={(e) => setRoute(e.target.value)}
-                    className="block w-full h-8 px-2 mt-1 bg-white border border-gray-300 rounded-md"
-                  >
-                    <option value="" disabled>
-                      Select route
-                    </option>
-                    {routes.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs uppercase opacity-60">Body</label>
-                  <textarea
-                    value={requestBody()}
-                    onInput={(e) => setRequestBody(e.currentTarget.value)}
-                    rows={2}
-                    className="block w-full px-2 py-2 mt-1 bg-white border border-gray-300 rounded-md"
-                  />
-                </div>
-
-                <div>
-                  <button
-                    disabled={loading()}
-                    className={`h-8 rounded-md bg-emerald-500 px-4 text-white ${loading() ? 'opacity-30' : ''}`}
-                  >
-                    {loading() ? 'Sending...' : 'Send'}
-                  </button>
-                </div>
-              </form>
-            </StepContent>
-          </StepItem>
-
-          {/* step-2 */}
-          <StepItem>
-            <StepNumber order={2} />
-
-            <StepTitle>See Logs in Upstash Console</StepTitle>
-            <StepDesc>
-              After running a workflow, navigate to the Upstash Console to see
-              the related logs.
-            </StepDesc>
-
-            <StepContent>
-              <a
-                className="inline-flex items-center gap-1 px-3 py-2 bg-gray-100 rounded-md hover:bg-emerald-100"
-                href="https://console.upstash.com/qstash?tab=workflow"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                  <path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6" />
-                  <path d="M11 13l9 -9" />
-                  <path d="M15 4h5v5" />
-                </svg>
-                Upstash Console
-              </a>
-
-              <img
-                className="block mt-4"
-                src="/ss.png"
-                width={1564}
-                height={476}
-                alt="s"
-              />
-            </StepContent>
-          </StepItem>
-        </Step>
-      </div>
+      <nav class="mt-8 flex flex-wrap gap-4 text-sm text-zinc-600 dark:text-zinc-400">
+        <a
+          class="underline underline-offset-4"
+          href="https://upstash.com/docs/workflow/quickstarts/solidjs"
+        >
+          Docs
+        </a>
+        <a
+          class="underline underline-offset-4"
+          href="https://github.com/upstash/workflow-js/tree/main/examples/solidjs"
+        >
+          Source code
+        </a>
+        <a
+          class="underline underline-offset-4"
+          href="https://console.upstash.com/workflow"
+        >
+          Workflow logs
+        </a>
+      </nav>
     </main>
   )
 }
-
-export default HomePage

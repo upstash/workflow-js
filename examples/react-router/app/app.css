@@ -1,15 +1,16 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-}
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
 
-html,
-body {
-  @apply bg-white dark:bg-gray-950;
+  body {
+    @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+  }
 
-  @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
+  :focus-visible {
+    outline: 2px solid #00c98d;
+    outline-offset: 2px;
   }
 }

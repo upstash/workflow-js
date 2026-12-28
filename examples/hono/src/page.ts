@@ -4,110 +4,147 @@ export const landingPage = `
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Workflow Form</title>
+  <title>Upstash Workflow with Hono</title>
   <style>
-    /* Center the form on the page */
-    body, html {
-      font-family: Arial, sans-serif;
-      height: 100%;
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#fafafa, #111113);
+      --card: light-dark(#fff, #18181b);
+      --text: light-dark(#18181b, #f4f4f5);
+      --muted: light-dark(#52525b, #a1a1aa);
+      --border: light-dark(#d4d4d8, #3f3f46);
+      --error: light-dark(#b91c1c, #fca5a5);
+      --accent: #00c98d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
       margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 48px 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .muted {
+      margin: 4px 0 24px;
+      color: var(--muted);
+    }
+
+    a {
+      color: inherit;
+    }
+
+    code {
+      overflow-wrap: anywhere;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .row {
       display: flex;
-      justify-content: center;
-      align-items: center;
-      background-color: #f0f0f0; /* Background color for the page */
+      gap: 8px;
     }
 
-    /* Outer wrapper with rounded edges */
-    .form-container {
-      background-color: white;
-      padding: 20px;
-      border-radius: 15px; /* Rounded edges */
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Slight shadow for effect */
-      width: 400px; /* Adjust this width as needed */
+    input {
+      flex: 1;
+      min-width: 0;
     }
 
-    /* Form elements */
-    #workflowForm {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+    input,
+    button {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--card);
+      color: inherit;
+      font: inherit;
     }
 
-    #workflowForm input[type="text"] {
-      padding: 10px;
-      width: 100%;
-      max-width: 400px;
-      border-radius: 5px;
-      border: 1px solid #ccc;
-      font-size: 12px;
-      box-sizing: border-box; 
-    }
-
-    /* Button default style */
-    #submitBtn {
-      background-color: #3b82f6; /* Default color */
-      color: white;
-      padding: 10px 20px;
-      border: none;
-      border-radius: 5px;
+    button {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #18181b;
+      font-weight: 500;
       cursor: pointer;
-      font-size: 12px;
-      width: 100%;
-      max-width: 400px;
     }
 
-    /* Button hover state */
-    #submitBtn:hover {
-      background-color: #2563eb; /* Hover color */
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
     }
 
-    /* Button focus state */
-    #submitBtn:focus {
-      background-color: #6366f1; /* Focus color */
-      outline: none;
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
 
-    /* Button pending state (when the request is being sent) */
-    #submitBtn.pending {
-      background-color: #6b7280; /* Pending color */
-      cursor: not-allowed;
+    [role="alert"] {
+      color: var(--error);
     }
   </style>
 </head>
 <body>
+  <main>
+    <h1>Upstash Workflow with Hono</h1>
+    <p class="muted">Start a run of the <code>/workflow</code> endpoint. Every step runs in its own request, so watch the server logs to follow it.</p>
 
-  <div class="form-container">
-    <form id="workflowForm" action="/workflow" method="POST">
-      <label for="inputText">Enter Request Body:</label><br><br>
-      <input type="text" id="inputText" name="text"><br><br>
-      <button type="submit" id="submitBtn">Trigger "/workflow" Endpoint</button>
+    <form id="workflowForm">
+      <label for="inputText">Text to process</label>
+      <div class="row">
+        <input id="inputText" name="text" placeholder="hello" required>
+        <button id="submitBtn">Start workflow</button>
+      </div>
     </form>
-  </div>
+    <p id="result" role="status"></p>
+    <p id="error" role="alert"></p>
+  </main>
 
   <script>
-    document.getElementById('workflowForm').addEventListener('submit', function(event) {
-      event.preventDefault(); // Prevent the form from submitting immediately
+    const button = document.getElementById('submitBtn');
+    const result = document.getElementById('result');
+    const error = document.getElementById('error');
 
-      var submitBtn = document.getElementById('submitBtn');
-      submitBtn.classList.add('pending'); // Add the pending class
+    document.getElementById('workflowForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      result.textContent = '';
+      error.textContent = '';
 
-      var textValue = document.getElementById('inputText').value;
-
-      fetch('/workflow', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json' // Sending as JSON
-        },
-        body: JSON.stringify({ text: textValue }) // Converting form data to JSON
-      }).then(function(response) {
-        submitBtn.classList.remove('pending'); // Remove the pending class
-      }).catch(function(error) {
-        submitBtn.classList.remove('pending'); // Remove the pending class
-        alert('Error: ' + error.message);
-      });
+      try {
+        const response = await fetch('/trigger', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: event.target.text.value })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        result.textContent = 'Started run ' + data.workflowRunId;
+      } catch (err) {
+        error.textContent = err.message;
+      } finally {
+        button.disabled = false;
+      }
     });
   </script>
-
 </body>
 </html>
 `;
