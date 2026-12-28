@@ -6,6 +6,7 @@ let workflowRunId: string | undefined;
 let errorMessage: string | undefined;
 
 // the form below posts to this page
+// Anyone who can reach it can start a run. Add authentication and rate limiting in a real app.
 if (Astro.request.method === 'POST') {
   const env = { ...process.env, ...import.meta.env };
   const url = (await Astro.request.formData()).get('url');
@@ -13,7 +14,7 @@ if (Astro.request.method === 'POST') {
   try {
     const client = new Client({ baseUrl: env.QSTASH_URL, token: env.QSTASH_TOKEN });
     const run = await client.trigger({
-      url: `${env.UPSTASH_WORKFLOW_URL ?? Astro.url.origin}/api/demo-workflow`,
+      url: `${env.UPSTASH_WORKFLOW_URL || Astro.url.origin}/api/demo-workflow`,
       body: { url },
     });
     workflowRunId = run.workflowRunId;

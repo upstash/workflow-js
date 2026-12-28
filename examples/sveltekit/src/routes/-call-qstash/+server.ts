@@ -8,6 +8,7 @@ const client = new Client({
   token: env.QSTASH_TOKEN!
 });
 
+// Anyone who can reach this endpoint can start a run. Add authentication and rate limiting in a real app.
 export const POST: RequestHandler = async ({ request }) => {
   const { route, payload } = await request.json() as { route: string, payload: unknown };
 
@@ -15,7 +16,10 @@ export const POST: RequestHandler = async ({ request }) => {
     const baseUrl = env.UPSTASH_WORKFLOW_URL || request.url.replace("/-call-qstash", "")
     const { workflowRunId } = await client.trigger({
       url: `${baseUrl}/${route}`,
-      body: payload
+      body: payload,
+      // SvelteKit drops the body of requests without a content type. This one is
+      // forwarded to every step, which `context.invoke` in serve-many needs.
+      headers: { "content-type": "application/json" }
     });
 
     return json({ workflowRunId });
