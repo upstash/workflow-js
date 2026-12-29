@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { describe, expect, jest, spyOn, test } from "bun:test";
+import { serve as bunServe } from "bun";
 import { serve } from ".";
 import {
   driveWorkflow,
@@ -13,7 +14,7 @@ import {
 import { nanoid } from "../utils";
 import { Client } from "@upstash/qstash";
 import { Client as WorkflowClient } from "../client";
-import type { FinishCondition, RouteFunction, Step, WorkflowServeOptions } from "../types";
+import type { FinishCondition, RawStep, RouteFunction, Step, WorkflowServeOptions } from "../types";
 import {
   WORKFLOW_FAILURE_HEADER,
   WORKFLOW_ERROR_STEP_NAME_HEADER,
@@ -1525,5 +1526,588 @@ describe("serve", () => {
       },
     });
     expect(called).toBeTrue();
+  });
+
+  describe("third party call callbacks", () => {
+    const startCallbackMockServer = ({
+      expectedToken,
+      workflowRunId,
+      rawSteps,
+      getStatus = 200,
+    }: {
+      expectedToken: string;
+      workflowRunId: string;
+      rawSteps?: RawStep[];
+      getStatus?: number;
+    }) => {
+      const receivedRequests: { method: string; path: string; body: unknown }[] = [];
+
+      const server = bunServe({
+        port: 0,
+        async fetch(request) {
+          expect(request.headers.get("authorization")).toBe(`Bearer ${expectedToken}`);
+          const url = new URL(request.url);
+          const rawBody = await request.text();
+          let parsedBody: unknown = rawBody;
+          if (rawBody) {
+            try {
+              parsedBody = JSON.parse(rawBody);
+            } catch {
+              parsedBody = rawBody;
+            }
+          }
+          receivedRequests.push({
+            method: request.method,
+            path: url.pathname,
+            body: parsedBody,
+          });
+
+          if (request.method === "GET" && url.pathname === `/v2/workflows/runs/${workflowRunId}`) {
+            if (getStatus === 404) {
+              return new Response("not found", { status: 404 });
+            }
+            return new Response(JSON.stringify(rawSteps ?? []), { status: getStatus });
+          }
+
+          if (request.method === "POST" && url.pathname.startsWith("/v2/publish/")) {
+            return new Response(JSON.stringify({ messageId: "published-msg-id" }), {
+              status: 200,
+            });
+          }
+
+          return new Response("unexpected request", { status: 500 });
+        },
+      });
+
+      return {
+        server,
+        client: new Client({
+          baseUrl: `http://localhost:${server.port}`,
+          token: expectedToken,
+          enableTelemetry: false,
+        }),
+        receivedRequests,
+      };
+    };
+
+    const createCallbackSteps = ({
+      initialPayload,
+      callbackMessageId,
+      callbackBody,
+      callbackHeader,
+      status = 200,
+    }: {
+      initialPayload: string;
+      callbackMessageId: string;
+      callbackBody: string;
+      callbackHeader: Record<string, string[]>;
+      status?: number;
+    }): RawStep[] => [
+      {
+        messageId: "msg-init",
+        body: btoa(initialPayload),
+        callType: "step",
+      },
+      {
+        messageId: "msg-to-callback",
+        body: btoa("{}"),
+        callType: "toCallback",
+      },
+      {
+        messageId: callbackMessageId,
+        body: btoa(
+          JSON.stringify({
+            status,
+            header: callbackHeader,
+            body: btoa(callbackBody),
+            maxRetries: 0,
+          })
+        ),
+        callType: "fromCallback",
+      },
+    ];
+
+    const createCallbackRequest = ({
+      runId,
+      callbackMessageId,
+      body,
+      withProtocolVersion = false,
+    }: {
+      runId: string;
+      callbackMessageId: string;
+      body?: string;
+      withProtocolVersion?: boolean;
+    }) =>
+      new Request(WORKFLOW_ENDPOINT, {
+        method: "POST",
+        body,
+        headers: {
+          ...(withProtocolVersion
+            ? { [WORKFLOW_PROTOCOL_VERSION_HEADER]: WORKFLOW_PROTOCOL_VERSION }
+            : {}),
+          "Upstash-Workflow-Callback": "true",
+          [WORKFLOW_ID_HEADER]: runId,
+          "Upstash-Message-Id": callbackMessageId,
+          "Upstash-Workflow-StepId": "1",
+          "Upstash-Workflow-StepName": "get large body",
+          "Upstash-Workflow-StepType": "Call",
+          "Upstash-Workflow-Concurrent": "1",
+          "Upstash-Workflow-ContentType": "application/json",
+        },
+      });
+
+    test("should handle lazy-fetched context.call callback with empty body", async () => {
+      const runId = `wfr-${nanoid()}`;
+      const callbackMessageId = `msg-${nanoid()}`;
+      const testToken = nanoid();
+      const responseBody = JSON.stringify({ ok: true, data: "large-payload" });
+      const responseHeader = { "content-type": ["application/json"] };
+
+      const { server, client, receivedRequests } = startCallbackMockServer({
+        expectedToken: testToken,
+        workflowRunId: runId,
+        rawSteps: createCallbackSteps({
+          initialPayload: JSON.stringify({ input: "hello" }),
+          callbackMessageId,
+          callbackBody: responseBody,
+          callbackHeader: responseHeader,
+        }),
+      });
+
+      try {
+        const { handler: endpoint } = serve(
+          async (context) => {
+            await context.call("get large body", {
+              url: "https://example.com/large",
+            });
+          },
+          {
+            qstashClient: client,
+            receiver: undefined,
+            disableTelemetry: true,
+          }
+        );
+
+        const response = await endpoint(createCallbackRequest({ runId, callbackMessageId }));
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({
+          workflowRunId: expect.any(String),
+          finishCondition: "fromCallback",
+        });
+
+        expect(receivedRequests).toEqual([
+          {
+            method: "GET",
+            path: `/v2/workflows/runs/${runId}`,
+            body: "",
+          },
+          {
+            method: "POST",
+            path: `/v2/publish/${WORKFLOW_ENDPOINT}`,
+            body: {
+              stepId: 1,
+              stepName: "get large body",
+              stepType: "Call",
+              out: JSON.stringify({
+                status: 200,
+                body: responseBody,
+                header: responseHeader,
+              }),
+              concurrent: 1,
+            },
+          },
+        ]);
+      } finally {
+        server.stop(true);
+      }
+    });
+
+    test("should handle lazy-fetched context.call callback when schema is configured", async () => {
+      const runId = `wfr-${nanoid()}`;
+      const callbackMessageId = `msg-${nanoid()}`;
+      const testToken = nanoid();
+      const responseBody = JSON.stringify({ ok: true });
+      const responseHeader = { "content-type": ["application/json"] };
+
+      const { server, client, receivedRequests } = startCallbackMockServer({
+        expectedToken: testToken,
+        workflowRunId: runId,
+        rawSteps: createCallbackSteps({
+          initialPayload: JSON.stringify({ name: "alice", count: 3 }),
+          callbackMessageId,
+          callbackBody: responseBody,
+          callbackHeader: responseHeader,
+        }),
+      });
+
+      try {
+        const { handler: endpoint } = serve(
+          async (context) => {
+            await context.call("get large body", {
+              url: "https://example.com/large",
+            });
+          },
+          {
+            qstashClient: client,
+            receiver: undefined,
+            disableTelemetry: true,
+            schema: z.object({
+              name: z.string(),
+              count: z.number(),
+            }),
+          }
+        );
+
+        const response = await endpoint(createCallbackRequest({ runId, callbackMessageId }));
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({
+          workflowRunId: expect.any(String),
+          finishCondition: "fromCallback",
+        });
+
+        expect(receivedRequests).toHaveLength(2);
+        expect(receivedRequests[1]).toEqual({
+          method: "POST",
+          path: `/v2/publish/${WORKFLOW_ENDPOINT}`,
+          body: {
+            stepId: 1,
+            stepName: "get large body",
+            stepType: "Call",
+            out: JSON.stringify({
+              status: 200,
+              body: responseBody,
+              header: responseHeader,
+            }),
+            concurrent: 1,
+          },
+        });
+      } finally {
+        server.stop(true);
+      }
+    });
+
+    test("should return workflow-already-ended on lazy-fetched context.call callback when run ended", async () => {
+      const runId = `wfr-${nanoid()}`;
+      const callbackMessageId = `msg-${nanoid()}`;
+      const testToken = nanoid();
+
+      const { server, client, receivedRequests } = startCallbackMockServer({
+        expectedToken: testToken,
+        workflowRunId: runId,
+        getStatus: 404,
+      });
+
+      try {
+        const { handler: endpoint } = serve(
+          async (context) => {
+            await context.call("get large body", {
+              url: "https://example.com/large",
+            });
+          },
+          {
+            qstashClient: client,
+            receiver: undefined,
+            disableTelemetry: true,
+          }
+        );
+
+        const response = await endpoint(createCallbackRequest({ runId, callbackMessageId }));
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({
+          workflowRunId: expect.any(String),
+          finishCondition: "workflow-already-ended",
+        });
+        expect(receivedRequests).toEqual([
+          {
+            method: "GET",
+            path: `/v2/workflows/runs/${runId}`,
+            body: "",
+          },
+        ]);
+      } finally {
+        server.stop(true);
+      }
+    });
+
+    test("should run route auth check on lazy-fetched context.call callback before fetching steps", async () => {
+      const runId = `wfr-${nanoid()}`;
+      const callbackMessageId = `msg-${nanoid()}`;
+      const testToken = nanoid();
+
+      const { server, client, receivedRequests } = startCallbackMockServer({
+        expectedToken: testToken,
+        workflowRunId: runId,
+      });
+
+      try {
+        const { handler: endpoint } = serve(
+          async (context) => {
+            if (context.headers.get("x-auth-token") !== "secret") {
+              return;
+            }
+            await context.call("get large body", {
+              url: "https://example.com/large",
+            });
+          },
+          {
+            qstashClient: client,
+            receiver: undefined,
+            disableTelemetry: true,
+          }
+        );
+
+        const response = await endpoint(createCallbackRequest({ runId, callbackMessageId }));
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({
+          message: AUTH_FAIL_MESSAGE,
+          workflowRunId: "no-workflow-id",
+        });
+        expect(receivedRequests).toHaveLength(0);
+      } finally {
+        server.stop(true);
+      }
+    });
+
+    test("should lazy-fetch context.call callback when protocol version header is present with plain string initial payload", async () => {
+      const runId = `wfr-${nanoid()}`;
+      const callbackMessageId = `msg-${nanoid()}`;
+      const testToken = nanoid();
+      const responseBody = JSON.stringify({ result: "fetched-from-callback" });
+      const responseHeader = { "content-type": ["application/json"] };
+
+      const { server, client, receivedRequests } = startCallbackMockServer({
+        expectedToken: testToken,
+        workflowRunId: runId,
+        rawSteps: createCallbackSteps({
+          initialPayload: "plain-text-initial-payload",
+          callbackMessageId,
+          callbackBody: responseBody,
+          callbackHeader: responseHeader,
+        }),
+      });
+
+      try {
+        const { handler: endpoint } = serve(
+          async (context) => {
+            await context.call("get large body", {
+              url: "https://example.com/large",
+            });
+          },
+          {
+            qstashClient: client,
+            receiver: undefined,
+            disableTelemetry: true,
+          }
+        );
+
+        const response = await endpoint(
+          createCallbackRequest({ runId, callbackMessageId, withProtocolVersion: true })
+        );
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({
+          workflowRunId: runId,
+          finishCondition: "fromCallback",
+        });
+
+        const publishRequest = receivedRequests.find((req) => req.method === "POST");
+        expect(publishRequest).toEqual({
+          method: "POST",
+          path: `/v2/publish/${WORKFLOW_ENDPOINT}`,
+          body: {
+            stepId: 1,
+            stepName: "get large body",
+            stepType: "Call",
+            out: JSON.stringify({
+              status: 200,
+              body: responseBody,
+              header: responseHeader,
+            }),
+            concurrent: 1,
+          },
+        });
+      } finally {
+        server.stop(true);
+      }
+    });
+
+    test("should lazy-fetch context.call callback instead of parsing initial JSON payload when protocol version header is present", async () => {
+      const runId = `wfr-${nanoid()}`;
+      const callbackMessageId = `msg-${nanoid()}`;
+      const testToken = nanoid();
+      const responseBody = JSON.stringify({ result: "fetched-from-callback" });
+      const responseHeader = { "content-type": ["application/json"] };
+
+      const { server, client, receivedRequests } = startCallbackMockServer({
+        expectedToken: testToken,
+        workflowRunId: runId,
+        rawSteps: createCallbackSteps({
+          initialPayload: JSON.stringify({ userId: "u-123" }),
+          callbackMessageId,
+          callbackBody: responseBody,
+          callbackHeader: responseHeader,
+        }),
+      });
+
+      try {
+        const { handler: endpoint } = serve(
+          async (context) => {
+            await context.call("get large body", {
+              url: "https://example.com/large",
+            });
+          },
+          {
+            qstashClient: client,
+            receiver: undefined,
+            disableTelemetry: true,
+          }
+        );
+
+        const response = await endpoint(
+          createCallbackRequest({ runId, callbackMessageId, withProtocolVersion: true })
+        );
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({
+          workflowRunId: runId,
+          finishCondition: "fromCallback",
+        });
+
+        const publishRequest = receivedRequests.find((req) => req.method === "POST");
+        expect(publishRequest).toEqual({
+          method: "POST",
+          path: `/v2/publish/${WORKFLOW_ENDPOINT}`,
+          body: {
+            stepId: 1,
+            stepName: "get large body",
+            stepType: "Call",
+            out: JSON.stringify({
+              status: 200,
+              body: responseBody,
+              header: responseHeader,
+            }),
+            concurrent: 1,
+          },
+        });
+      } finally {
+        server.stop(true);
+      }
+    });
+
+    test("should handle versioned inline context.call callback wrapped in step format (200)", async () => {
+      const runId = `wfr-${nanoid()}`;
+      const callbackMessageId = `msg-${nanoid()}`;
+      const testToken = nanoid();
+      const responseBody = JSON.stringify({ ok: true, source: "versioned-inline" });
+      const responseHeader = { "content-type": ["application/json"] };
+      const envelope = {
+        status: 200,
+        header: responseHeader,
+        body: btoa(responseBody),
+        maxRetries: 0,
+      };
+
+      const { server, client, receivedRequests } = startCallbackMockServer({
+        expectedToken: testToken,
+        workflowRunId: runId,
+      });
+
+      try {
+        const { handler: endpoint } = serve(
+          async (context) => {
+            await context.call("get large body", {
+              url: "https://example.com/large",
+            });
+          },
+          {
+            qstashClient: client,
+            receiver: undefined,
+            disableTelemetry: true,
+          }
+        );
+
+        const response = await endpoint(
+          createCallbackRequest({
+            runId,
+            callbackMessageId,
+            body: getRequestBody(envelope, []),
+            withProtocolVersion: true,
+          })
+        );
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({
+          workflowRunId: runId,
+          finishCondition: "fromCallback",
+        });
+
+        expect(receivedRequests).toEqual([
+          {
+            method: "POST",
+            path: `/v2/publish/${WORKFLOW_ENDPOINT}`,
+            body: {
+              stepId: 1,
+              stepName: "get large body",
+              stepType: "Call",
+              out: JSON.stringify({
+                status: 200,
+                body: responseBody,
+                header: responseHeader,
+              }),
+              concurrent: 1,
+            },
+          },
+        ]);
+      } finally {
+        server.stop(true);
+      }
+    });
+
+    test("should not publish step result on retryable versioned inline context.call callback (503)", async () => {
+      const runId = `wfr-${nanoid()}`;
+      const callbackMessageId = `msg-${nanoid()}`;
+      const testToken = nanoid();
+      const envelope = {
+        status: 503,
+        header: { "content-type": ["text/plain"] },
+        body: btoa("service unavailable"),
+        maxRetries: 3,
+        retried: 1,
+      };
+
+      const { server, client, receivedRequests } = startCallbackMockServer({
+        expectedToken: testToken,
+        workflowRunId: runId,
+      });
+
+      try {
+        const { handler: endpoint } = serve(
+          async (context) => {
+            await context.call("get large body", {
+              url: "https://example.com/large",
+            });
+          },
+          {
+            qstashClient: client,
+            receiver: undefined,
+            disableTelemetry: true,
+          }
+        );
+
+        const response = await endpoint(
+          createCallbackRequest({
+            runId,
+            callbackMessageId,
+            body: getRequestBody(envelope, []),
+            withProtocolVersion: true,
+          })
+        );
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({
+          workflowRunId: runId,
+          finishCondition: "fromCallback",
+        });
+        expect(receivedRequests).toHaveLength(0);
+      } finally {
+        server.stop(true);
+      }
+    });
   });
 });
