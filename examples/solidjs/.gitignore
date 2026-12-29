@@ -1,6 +1,7 @@
 
 dist
 .solid
+.nitro
 .output
 .vercel
 .netlify

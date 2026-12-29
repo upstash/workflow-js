@@ -10,7 +10,7 @@ export const maxDuration = 30
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { ratelimit, validateRequest } from 'utils/redis'
-import { getFetchParameters } from 'utils/request'
+import { getFetchParameters, getImageUrl } from 'utils/request'
 import { CallPayload, ImageResponse, Prompt, RedisEntry } from 'utils/types'
 import { PROMPTS, RATELIMIT_CODE } from 'utils/constants'
 
@@ -53,12 +53,12 @@ const makeRequest = async (prompt: Prompt, requestUrl: string) => {
   // make the fetch request
   const response = await fetch(parameters.url, {
     method: parameters.method,
-    body: JSON.stringify(parameters.body),
+    body: parameters.body,
     headers: parameters.headers,
   })
 
   // return the response
   const data = (await response.json()) as ImageResponse
   
-  return data.data[0].url
+  return getImageUrl(data)
 }

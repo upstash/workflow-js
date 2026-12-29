@@ -34,6 +34,5 @@ export const { POST } = serve(
   },
   {
     env,
-    retries: 0,
   }
 )

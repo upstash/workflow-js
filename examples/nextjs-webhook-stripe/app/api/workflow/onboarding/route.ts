@@ -15,7 +15,7 @@ export type OnboardingPayload = {
   lastName: string;
 }
 
-async function validateRequest(payloadString: string, headerPayload: Headers) {
+function validateRequest(payloadString: string, headerPayload: Headers) {
 
   const svixHeaders = {
     "svix-id": headerPayload.get("svix-id") as string,
@@ -23,24 +23,36 @@ async function validateRequest(payloadString: string, headerPayload: Headers) {
     "svix-signature": headerPayload.get("svix-signature") as string,
   }
   const wh = new Webhook(process.env.CLERK_WEBHOOK_SECRET ?? "");
-  return wh.verify(payloadString, svixHeaders) as WebhookEvent;
+  wh.verify(payloadString, svixHeaders);
+  return JSON.parse(payloadString) as WebhookEvent;
+}
+
+async function sendEmail(email: { from: string; to: string; subject: string; html: string }) {
+  // resend returns errors instead of throwing them. Throw, so that the step is retried
+  const { error } = await resend.emails.send(email);
+  if (error) {
+    throw new Error(`Failed to send the email: ${error.message}`);
+  }
 }
 
 export const { POST } = serve<string>(async (context) => {
   const payloadString = context.requestPayload;
   const headerPayload = context.headers;
 
-  let event: WebhookEvent;
-  try {
-    event = await validateRequest(payloadString, headerPayload);
-  } catch {
-    return
-  }
-
+  // Verify the webhook in a step, so that it is verified only once. A Clerk signature
+  // is valid for 5 minutes, but this workflow waits up to 7 days for a payment method.
   const user = await context.run<false | OnboardingPayload>("handle-clerk-webhook-event", async () => {
+    let event: WebhookEvent;
+    try {
+      event = validateRequest(payloadString, headerPayload);
+    } catch (error) {
+      console.error("Failed to verify the Clerk webhook:", error);
+      return false
+    }
+
     if (event.type === "user.created") {
-      const { id: clerkUserId, email_addresses, first_name, last_name } = event.data;
-      const primaryEmail = email_addresses.find(email => email.id === event.data.primary_email_address_id)
+      const { id: clerkUserId, email_addresses, first_name, last_name, primary_email_address_id } = event.data;
+      const primaryEmail = email_addresses.find(email => email.id === primary_email_address_id)
 
       if (!primaryEmail) {
         return false
@@ -74,7 +86,7 @@ export const { POST } = serve<string>(async (context) => {
   await context.run("send-welcome-email", async () => {
     console.log("Sending welcome email to:", user.email)
 
-    await resend.emails.send({
+    await sendEmail({
       from: 'welcome@yourdomain.com',
       to: user.email,
       subject: 'Welcome to Your Trial!',
@@ -97,7 +109,7 @@ export const { POST } = serve<string>(async (context) => {
   const subscription = await context.run("create-trial", async () => {
     return await stripe.subscriptions.create({
       customer: customer.id,
-      items: [{ price: "price_1QQQWaCKnqweyLP9MPbARyG" }],
+      items: [{ price: process.env.STRIPE_PRICE_ID! }],
       trial_period_days: 7,
       metadata: {
         clerkUserId: user.clerkUserId,
@@ -113,7 +125,7 @@ export const { POST } = serve<string>(async (context) => {
 
   /**
    * This is where we start waiting for the payment method to be added to the subscription.
-   * If the payment method is added within 7 days, workflow on the `api/stripe/route` will notify this workflow with `payment_method_<SUBSCRIPTION_ID>`.
+   * If the payment method is added within 7 days, workflow on the `/api/workflow/stripe` endpoint will notify this workflow with `payment_method_<SUBSCRIPTION_ID>`.
    * If the payment method is not added within 7 days, we will handle the trial end.
    */
   const { timeout } = await context.waitForEvent("await-payment-method", `payment_method_${subscription.id}`, {
@@ -125,7 +137,7 @@ export const { POST } = serve<string>(async (context) => {
     await context.run("send-subscription-start-welcome-mail", async () => {
       console.log("Sending subscription started email to:", user.email)
 
-      await resend.emails.send({
+      await sendEmail({
         from: 'billing@yourdomain.com',
         to: user.email,
         subject: 'Payment Method Added Successfully!',
@@ -156,7 +168,7 @@ export const { POST } = serve<string>(async (context) => {
     await context.run("send-trial-ending-mail", async () => {
       console.log("Sending trial ending email to:", user.email)
 
-      await resend.emails.send({
+      await sendEmail({
         from: 'billing@yourdomain.com',
         to: user.email,
         subject: 'Your Trial is Ending Soon',
@@ -184,4 +196,7 @@ export const { POST } = serve<string>(async (context) => {
     })
   }
 
-}, { baseUrl: "<BASE_URL>", initialPayloadParser: (payload) => { return payload } })
+}, {
+  // keep the payload as text, because the signature of Clerk is calculated from the raw body
+  initialPayloadParser: (payload) => payload
+})

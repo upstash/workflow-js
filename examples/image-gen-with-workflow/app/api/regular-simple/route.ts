@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { ImageResponse } from 'utils/types'
+import { IdeogramResponse } from 'utils/types'
 
 export const POST = async (request: NextRequest) => {
   // get prompt from request
@@ -7,15 +7,11 @@ export const POST = async (request: NextRequest) => {
   const prompt = params.prompt as string
 
   // make the fetch request
-  const response = await fetch('https://api.ideogram.ai/generate', {
+  const response = await fetch('https://api.ideogram.ai/v2/image/generate/ideogram-4-5', {
     method: 'POST',
     body: JSON.stringify({
-      image_request: {
-        model: 'V_2',
-        prompt,
-        aspect_ratio: 'ASPECT_1_1',
-        magic_prompt_option: 'AUTO',
-      },
+      prompt,
+      aspect_ratio: '1x1',
     }),
     headers: {
       'Content-Type': 'application/json',
@@ -24,7 +20,7 @@ export const POST = async (request: NextRequest) => {
   })
 
   // get the image url
-  const payload = (await response.json()) as ImageResponse
+  const payload = (await response.json()) as IdeogramResponse
   const url = payload.data[0].url
 
   return new NextResponse(JSON.stringify({ url }), { status: 200 })

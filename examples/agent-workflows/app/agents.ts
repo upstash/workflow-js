@@ -45,7 +45,7 @@ const orchestrator = defineAgent({
   subagents: [researcher, writer],
 });
 
-const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+const appUrl = process.env.APP_URL ?? "http://localhost:3001";
 
 export const { POST, trigger } = serveAgents({
   baseUrl: `${appUrl}/api/agents`,

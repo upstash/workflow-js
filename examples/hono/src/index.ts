@@ -1,12 +1,32 @@
 import { Hono } from "hono";
-import { createWorkflow, serve, serveMany } from "@upstash/workflow/hono";
+import { createWorkflow, serve, serveMany, type WorkflowBindings } from "@upstash/workflow/hono";
 import { landingPage } from "./page";
-import { WorkflowContext } from "@upstash/workflow";
+import { Client, WorkflowContext } from "@upstash/workflow";
 
-const app = new Hono();
+const app = new Hono<{ Bindings: WorkflowBindings }>();
 
 app.get("/", (c) => {
   return c.html(landingPage);
+});
+
+// the form on the landing page posts to this route
+// Anyone who can reach this endpoint can start a run. Add authentication and rate limiting in a real app.
+app.post("/trigger", async (c) => {
+  try {
+    const client = new Client({
+      baseUrl: process.env.QSTASH_URL,
+      token: process.env.QSTASH_TOKEN!,
+    });
+    const baseUrl = process.env.UPSTASH_WORKFLOW_URL || new URL(c.req.url).origin;
+
+    const { workflowRunId } = await client.trigger({
+      url: `${baseUrl}/workflow`,
+      body: await c.req.json(),
+    });
+    return c.json({ workflowRunId });
+  } catch (error) {
+    return c.json({ error: `Error when triggering the workflow: ${error}` }, 500);
+  }
 });
 
 const someWork = (input: string) => {
@@ -26,9 +46,6 @@ const handler = serve<{ text: string }>(
       const output = someWork(result1);
       console.log("step 2 input", result1, "output", output);
     });
-  },
-  {
-    receiver: undefined,
   },
 )
 
@@ -68,8 +85,6 @@ const workflowTwo = createWorkflow(async (context: WorkflowContext<string>) => {
   })
 
   return "workflow two done"
-}, {
-  retries: 0
 })
 
 app.post("/serve-many/*", serveMany({

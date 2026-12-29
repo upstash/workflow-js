@@ -6,6 +6,7 @@ const client = new WorkflowClient({
   token: process.env.QSTASH_TOKEN!,
 })
 
+// Anyone who can reach this endpoint can start a run. Add authentication and rate limiting in a real app.
 export const POST = async (request: NextRequest) => {
   const { route, payload } = (await request.json()) as {
     route: string
@@ -17,15 +18,15 @@ export const POST = async (request: NextRequest) => {
 
   try {
     const baseUrl =
-      process.env.UPSTASH_WORKFLOW_URL ??
+      process.env.UPSTASH_WORKFLOW_URL ||
       request.url.replace('/-call-qstash', '')
 
     const { workflowRunId } = await client.trigger({
       url: `${baseUrl}/${route}`,
       body: payload,
       headers: {
-        "test": "value"
-      }
+        test: 'value',
+      },
     })
 
     return new Response(JSON.stringify({ workflowRunId }), { status: 200 })

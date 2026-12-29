@@ -1,8 +1,8 @@
 # Realtime Chat with Durable LLM Streams
 
-An example repository demonstrating how to use **Upstash Realtime** with the **AI SDK** and **Upstash Workflows** to create a durable chat application with human-in-the-loop functionality.
+An example repository demonstrating how to use **Upstash Realtime** with the **AI SDK** and **Upstash Workflow** to create a durable chat application with human-in-the-loop functionality.
 
-## 🚀 Features
+## Features
 
 - **Durable AI Streams**: Chat conversations persist even if the browser is refreshed or closed
 - **Real-time Communication**: Powered by Upstash Realtime for seamless streaming
@@ -12,25 +12,25 @@ An example repository demonstrating how to use **Upstash Realtime** with the **A
 - **Chat History**: Persistent conversation history stored in Redis
 - **Streaming Animation**: Smooth text streaming with markdown rendering
 
-## 🏗️ Architecture
+## Architecture
 
 This application combines several powerful technologies:
 
 - **[Upstash Realtime](https://upstash.com/docs/realtime/overall/quickstart)**: Real-time event streaming
 - **[Vercel AI SDK](https://ai-sdk.dev/docs/introduction)**: Modern AI integration with React
-- **[Upstash Workflows](https://upstash.com/docs/workflow/getstarted)**: Durable function execution
+- **[Upstash Workflow](https://upstash.com/docs/workflow/getstarted)**: Durable function execution
 - **[Upstash Redis](https://upstash.com/docs/redis/overall/getstarted)**: Data persistence
 
-## 📋 Prerequisites
+## Prerequisites
 
 Before running this application, you'll need:
 
-1. **Node.js** (v18 or later)
+1. **Node.js** (v22 or later)
 2. **Bun** package manager (recommended) or npm
 3. **Upstash Account**: Sign up at [upstash.com](https://console.upstash.com/)
 4. **OpenAI API Key**: Get one from [platform.openai.com](https://platform.openai.com)
 
-## 🛠️ Setup
+## Setup
 
 Start by cloning the repository and going to the example app directory:
 
@@ -57,8 +57,11 @@ UPSTASH_REDIS_REST_TOKEN=your_redis_token
 # OpenAI Configuration
 OPENAI_API_KEY=your_openai_api_key
 
-# Qstash/Workflow Configuration
+# QStash/Workflow Configuration
+QSTASH_URL=http://127.0.0.1:8080
 QSTASH_TOKEN=
+QSTASH_CURRENT_SIGNING_KEY=
+QSTASH_NEXT_SIGNING_KEY=
 ```
 
 ### 3. Upstash Setup
@@ -69,9 +72,9 @@ QSTASH_TOKEN=
    - Create a new Redis database
    - Copy the REST URL and token
 
-2. **Establish a QStash Server**:
-   - For dev environment, you should run `npx @upstash/qstash-cli@latest dev` in the terminal to start QStash local dev server.
-   - Set the QSTASH_TOKEN in your `.env.local` file (set QSTASH_URL too if you are using local dev server)
+2. **Start a QStash Server**:
+   - Run `npx @upstash/qstash-cli dev` in the terminal to start the local QStash dev server.
+   - Set the credentials that it prints in your `.env.local` file
 
 ### 4. Run the Application
 
@@ -79,7 +82,7 @@ QSTASH_TOKEN=
 bun dev
 ```
 
-## 🔧 How It Works
+## How It Works
 
 ### Durable Streams
 
@@ -87,7 +90,7 @@ The application implements durable AI streams that survive browser refreshes and
 
 1. **Message Persistence**: All chat messages are stored in Redis with unique IDs
 2. **Stream Recovery**: When reconnecting, the app resumes from the last message
-3. **Workflow Execution**: AI generation runs in Upstash Workflows for reliability
+3. **Workflow Execution**: AI generation runs in Upstash Workflow for reliability
 
 ### Human-in-the-Loop
 
@@ -105,12 +108,13 @@ to client in realtime.
 - In this example, we use realtime to stream each chunk created by aisdk to the client side,
 integrated with useChat hook.
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 src/
 ├── app/
 │   ├── api/chat/route.ts      # Chat API endpoint with workflow
+│   ├── api/chat/trigger/route.ts # Starts the workflow for the browser
 │   ├── layout.tsx             # Root layout component
 │   └── page.tsx               # Main page component
 ├── components/
@@ -124,7 +128,7 @@ src/
     └── utils.ts               # Utility functions
 ```
 
-## 🎯 Key Components
+## Key Components
 
 ### Chat Component (`src/components/chat.tsx`)
 
@@ -145,12 +149,8 @@ src/
 - Configures Upstash Realtime client
 - Defines event schemas
 
-## 📚 Learn More
+## Learn More
 
 - [Upstash Realtime Documentation](https://upstash.com/docs/realtime/overall/quickstart)
 - [Vercel AI SDK Documentation](https://ai-sdk.dev/docs/introduction)
-- [Upstash Workflows Documentation](https://upstash.com/docs/workflow/getstarted)
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
+- [Upstash Workflow Documentation](https://upstash.com/docs/workflow/getstarted)

@@ -9,7 +9,7 @@ const fastify = Fastify({
 
 const schema = {
   type: 'object',
-  required: ['QSTASH_URL', 'QSTASH_TOKEN'],
+  required: ['QSTASH_TOKEN'],
   properties: {
     QSTASH_URL: {
       type: 'string',
@@ -27,7 +27,8 @@ const options = {
 }
 
 interface FastifyEnvConfig {
-  QSTASH_URL: string;
+  /** only set for the local development server */
+  QSTASH_URL?: string;
   QSTASH_TOKEN: string;
 }
 
@@ -54,6 +55,13 @@ fastify.register(fastifyEnv, options).after(() => {
     });
   });
 
+  // Keep the raw body. Parsing the body and serializing it again could change it,
+  // and the signature of QStash is calculated from the raw body.
+  fastify.removeAllContentTypeParsers();
+  fastify.addContentTypeParser('*', { parseAs: 'string' }, (_request, body, done) => {
+    done(null, body);
+  });
+
   fastify.route({
     method: ['POST'],
     url: '/workflow',
@@ -69,24 +77,11 @@ fastify.register(fastifyEnv, options).after(() => {
       const host = headers['host'] as string;
       const fullUrl = `${protocol}://${host}${url}`;
 
-      // Read body as a Buffer
-      let body: Buffer | null = null;
-      if (request.body) {
-        if (Buffer.isBuffer(request.body)) {
-          body = request.body;
-        } else if (typeof request.body === 'string') {
-          body = Buffer.from(request.body);
-        } else {
-          // Assume JSON
-          body = Buffer.from(JSON.stringify(request.body));
-        }
-      }
-
       // Construct Web Request
       const webRequest = new Request(fullUrl, {
         method: "POST",
         headers: headers as HeadersInit,
-        body
+        body: request.body as string | undefined
       });
 
       // Call the handler

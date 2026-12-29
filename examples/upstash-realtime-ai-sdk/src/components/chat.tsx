@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/markdown";
 import { cn } from "@/lib/utils";
 import { ArrowUpIcon, PlusIcon } from "@phosphor-icons/react";
-import { Streamdown } from "streamdown";
+import { Streamdown, type Components } from "streamdown";
 import {
   Conversation,
   ConversationContent,
@@ -49,6 +49,26 @@ import {
   ToolInput,
 } from "./ai-elements/tool";
 
+const markdownComponents = {
+  h1: MarkdownH1,
+  h2: MarkdownH2,
+  h3: MarkdownH3,
+  h4: MarkdownH4,
+  h5: MarkdownH5,
+  h6: MarkdownH6,
+  ul: MarkdownUL,
+  ol: MarkdownOL,
+  li: MarkdownLI,
+  p: MarkdownP,
+  code: MarkdownCode,
+  pre: MarkdownPre,
+  blockquote: MarkdownBlockquote,
+  strong: MarkdownStrong,
+  em: MarkdownEm,
+  a: MarkdownA,
+  hr: MarkdownHR,
+} as Components;
+
 export const Chat = ({
   initialHistory,
 }: {
@@ -63,7 +83,7 @@ export const Chat = ({
 
   useEffect(() => {
     if (!chatId) setChatId(crypto.randomUUID());
-  }, [chatId]);
+  }, [chatId, setChatId]);
 
   const { messages, sendMessage, status, addToolApprovalResponse } = useChat({
     id: chatId ?? undefined,
@@ -101,7 +121,7 @@ export const Chat = ({
 
         const [res] = await Promise.all([
           fetch(input + `?id=${id}`, { method: "GET" }),
-          fetch(input, init),
+          fetch(input + "/trigger", init),
         ]);
 
         return res;
@@ -170,7 +190,7 @@ export const Chat = ({
                     Extremely durable AI streams powered by{" "}
                   </span>
                   <a
-                    href="https://upstash.com/docs/realtime/overall/getstarted"
+                    href="https://upstash.com/docs/realtime/overall/quickstart"
                     target="_blank"
                     className="font-medium whitespace-nowrap hover:underline text-[#00e9a3] cursor-pointer"
                   >
@@ -214,25 +234,7 @@ export const Chat = ({
                         if (part.type === "text") {
                           return (
                             <Streamdown
-                              components={{
-                                h1: MarkdownH1,
-                                h2: MarkdownH2,
-                                h3: MarkdownH3,
-                                h4: MarkdownH4,
-                                h5: MarkdownH5,
-                                h6: MarkdownH6,
-                                ul: MarkdownUL,
-                                ol: MarkdownOL,
-                                li: MarkdownLI,
-                                p: MarkdownP,
-                                code: MarkdownCode,
-                                pre: MarkdownPre,
-                                blockquote: MarkdownBlockquote,
-                                strong: MarkdownStrong,
-                                em: MarkdownEm,
-                                a: MarkdownA,
-                                hr: MarkdownHR,
-                              }}
+                              components={markdownComponents}
                               isAnimating={status === "streaming"}
                               key={i}
                             >
@@ -368,55 +370,6 @@ export const Chat = ({
         </div>
       </div>
 
-      {/* <div
-        className={cn("relative z-50 w-full bg-neutral-900", {
-          "h-40": messages.length === 0,
-          "h-34": messages.length > 0,
-        })}
-      >
-        <div className="max-w-3xl mx-auto mb-8 px-3">
-          {messages.length === 0 ? (
-            <Suggestions className="h-10 mb-2">
-              {suggestions.map((suggestion) => (
-                <Suggestion
-                  className="bg-neutral-700 hover:bg-neutral-600 hover:text-white border-neutral-600 text-white"
-                  key={suggestion}
-                  onClick={(text) => {
-                    sendMessage({ text })
-                    setInput("")
-                  }}
-                  suggestion={suggestion}
-                />
-              ))}
-            </Suggestions>
-          ) : null}
-
-          <div className="relative rounded-sm bg-neutral-800 outline outline-neutral-700">
-            <div className="flex">
-              <input
-                ref={inputRef}
-                type="text"
-                value={input}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    handleSubmit(e)
-                  }
-                }}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask anything"
-                className="flex-1 px-6 py-4 font-mono text-white placeholder:text-white/60 bg-transparent focus:outline-none"
-                autoFocus
-              />
-              <button
-                onClick={handleSubmit}
-                className="px-6 py-4 text-white/60 hover:text-white hover:bg-neutral-700 focus:bg-neutral-700 focus:ring-none transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <ArrowUpIcon weight="bold" className="size-5" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div> */}
     </div>
   );
 };

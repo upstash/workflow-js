@@ -7,7 +7,6 @@ export const action = serve<{ message: string }>(
     await context.run("initial processing", async () => {
       console.log("Workflow started:", context.workflowRunId);
       console.log("Sleeping 2 seconds");
-      
     });
 
     await context.sleep("sleep for 2 seconds", 2);
@@ -18,7 +17,7 @@ export const action = serve<{ message: string }>(
     });
 
     await context.run("completing", async () => {
-      console.log("Workflow completed:", context.workflowRunId);      
+      console.log("Workflow completed:", context.workflowRunId);
     })
   }
 );

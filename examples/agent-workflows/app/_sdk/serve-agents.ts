@@ -14,7 +14,7 @@ type AgentInput<A extends readonly AgentDefinition[], N extends AgentName<A>> =
 
 export type ServeAgentsConfig<A extends readonly AgentDefinition[]> = {
   /**
-   * Public base URL of this serve route, e.g. "http://localhost:3000/api/agents".
+   * Public base URL of this serve route, e.g. "http://localhost:3001/api/agents".
    * Used by the returned caller to trigger agents over HTTP.
    */
   baseUrl: string;

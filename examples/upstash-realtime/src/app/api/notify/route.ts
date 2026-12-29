@@ -1,10 +1,5 @@
-import { Client } from "@upstash/workflow";
 import { NextRequest, NextResponse } from "next/server";
-
-const workflowClient = new Client({
-  baseUrl: process.env.QSTASH_URL!,
-  token: process.env.QSTASH_TOKEN!,
-})
+import { workflowClient } from "@/lib/workflow";
 
 export async function POST(request: NextRequest) {
   const body = await request.json();

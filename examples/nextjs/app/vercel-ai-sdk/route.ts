@@ -1,15 +1,13 @@
 import { createOpenAI } from '@ai-sdk/openai';
-import { WorkflowContext } from '@upstash/workflow';
-import { QStashWorkflowAbort } from '@upstash/qstash';
-import { HTTPMethods } from '@upstash/qstash';
-import { generateText, tool, ToolExecutionError } from 'ai';
+import { WorkflowAbort, type WorkflowContext } from '@upstash/workflow';
+import type { HTTPMethods } from '@upstash/qstash';
+import { generateText, stepCountIs, tool, type StepResult, type ToolSet } from 'ai';
 import { z } from 'zod';
 import { serve } from "@upstash/workflow/nextjs";
 
 const createWorkflowOpenAI = (context: WorkflowContext) => {
   return createOpenAI({
     apiKey: process.env.OPENAI_API_KEY ?? "",
-    compatibility: "strict",
     fetch: (async (input, init) => {
       try {
         // Prepare headers from init.headers
@@ -42,7 +40,7 @@ const createWorkflowOpenAI = (context: WorkflowContext) => {
           headers: responseHeaders,
         });
       } catch (error) {
-        if (error instanceof QStashWorkflowAbort) {
+        if (error instanceof WorkflowAbort) {
           throw error
         } else {
           console.error("Error in fetch implementation:", error);
@@ -53,6 +51,19 @@ const createWorkflowOpenAI = (context: WorkflowContext) => {
   });
 };
 
+/**
+ * The steps of a workflow end the request by throwing a WorkflowAbort. The AI SDK
+ * catches errors thrown in the execute method of a tool and reports them as a
+ * "tool-error" part, so we have to look for the error there and throw it again.
+ */
+const findToolError = <T extends ToolSet>(steps: StepResult<T>[]) => {
+  for (const step of steps) {
+    for (const part of step.content) {
+      if (part.type === 'tool-error') return part.error
+    }
+  }
+}
+
 export const { POST } = serve<{ prompt: string }>(async (context) => {
 
   const openai = createWorkflowOpenAI(context)
@@ -61,55 +72,52 @@ export const { POST } = serve<{ prompt: string }>(async (context) => {
     return context.requestPayload.prompt
   })
 
-  try {
-    const result = await generateText({
-      model: openai('gpt-3.5-turbo'),
+  const result = await generateText({
+    model: openai('gpt-6-luna'),
 
-      maxTokens: 2048,
-      tools: {
-        weather: tool({
-          description: 'Get the weather in a location',
-          parameters: z.object({
-            latitude: z.number(),
-            longitude: z.number(),
-          }),
-          execute: async ({ latitude, longitude }) => context.call("weather tool", {
-            url: `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m&hourly=temperature_2m&daily=sunrise,sunset&timezone=auto`,
-            method: 'GET',
-          })
+    maxOutputTokens: 2048,
+    tools: {
+      weather: tool({
+        description: 'Get the weather in a location',
+        inputSchema: z.object({
+          latitude: z.number(),
+          longitude: z.number(),
         }),
-        cityAttractions: tool({
-          description: 'Get tourist attractions in a city',
-          parameters: z.object({
-            city: z.string().describe('The city to get attractions for')
-          }),
-          execute: async ({ city }) => context.call("attractions tool", {
-            url: 'https://places.googleapis.com/v1/places:searchText',
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Goog-Api-Key': process.env.GOOGLE_PLACES_API_KEY ?? "",
-              'X-Goog-FieldMask': 'places.displayName,places.formattedAddress'
-            },
-            body: JSON.stringify({
-              textQuery: `tourist attractions in ${city}`
-            })
-          })
+        execute: async ({ latitude, longitude }) => context.call("weather tool", {
+          url: `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m&hourly=temperature_2m&daily=sunrise,sunset&timezone=auto`,
+          method: 'GET',
+        })
+      }),
+      cityAttractions: tool({
+        description: 'Get tourist attractions in a city',
+        inputSchema: z.object({
+          city: z.string().describe('The city to get attractions for')
         }),
-      },
-      prompt,
-      maxSteps: 6
-    });
-    await context.run("text", () => {
-      console.log(`TEXT: ${result.text}`);
-      return result.text
-    })
+        execute: async ({ city }) => context.call("attractions tool", {
+          url: 'https://places.googleapis.com/v1/places:searchText',
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': process.env.GOOGLE_PLACES_API_KEY ?? "",
+            'X-Goog-FieldMask': 'places.displayName,places.formattedAddress'
+          },
+          body: JSON.stringify({
+            textQuery: `tourist attractions in ${city}`
+          })
+        })
+      }),
+    },
+    prompt,
+    stopWhen: [stepCountIs(6), ({ steps }) => Boolean(findToolError(steps))],
+  });
 
-  } catch (error) {
-    if (error instanceof ToolExecutionError && error.cause instanceof QStashWorkflowAbort) {
-      throw error.cause
-    } else {
-      throw error
-    }
+  const toolError = findToolError(result.steps)
+  if (toolError) {
+    throw toolError
   }
+
+  await context.run("text", () => {
+    console.log(`TEXT: ${result.text}`);
+    return result.text
+  })
 })

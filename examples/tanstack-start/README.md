@@ -27,7 +27,6 @@ A more advanced setup that hosts multiple workflows and demonstrates workflow in
 - Multiple workflows in a single handler
 - Workflow-to-workflow invocation
 - Dynamic workflow selection via URL parameter
-- Custom retry configuration
 
 **Available workflows**:
 - `workflowOne`: Invokes `workflowTwo` and processes the results
@@ -41,10 +40,10 @@ A more advanced setup that hosts multiple workflows and demonstrates workflow in
 npm install
 ```
 
-2. [Start the QStash development server](https://upstash.com/docs/workflow/howto/local-development):
+2. [Start the QStash development server](https://upstash.com/docs/workflow/howto/local-development/development-server):
 
 ```bash
-npx @upstash/qstash-cli dev
+npx @upstash/qstash-cli@latest dev
 ```
 
 3. Once you run the development server, you will see `QSTASH_URL` and `QSTASH_TOKEN` environment variables for the local development server. Add these to the `.env` file:
@@ -54,7 +53,7 @@ QSTASH_URL="***"
 QSTASH_TOKEN="***"
 ```
 
-When you are deploying your app to production, you don't need to set `QSTASH_URL`. You should only set the `QSTASH_TOKEN` environment variable to the token you get from [Upstash Console](https://console.upstash.com/qstash).
+When you are deploying your app to production, you don't need to set `QSTASH_URL`. You should only set the `QSTASH_TOKEN` environment variable to the token you get from [Upstash Console](https://console.upstash.com/qstash). Also set `QSTASH_CURRENT_SIGNING_KEY` and `QSTASH_NEXT_SIGNING_KEY`, so that the endpoint only accepts requests signed by QStash. With these keys set, start runs with [`client.trigger`](https://upstash.com/docs/workflow/basics/client/trigger) instead of calling the endpoint directly.
 
 4. Run your app:
 

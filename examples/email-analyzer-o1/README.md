@@ -1,6 +1,8 @@
-# Email Analysis Workflow with OpenAI o1
+# Email Analysis Workflow with an OpenAI reasoning model
 
-This project allows you to automatically analyze email threads and their attachments using AI.  When you forward an email to specific email address, Zapier will trigger a webhook that processes the content and sends back an AI generated response suggestion.
+This project allows you to automatically analyze email threads and their attachments using AI. When you forward an email to a specific email address, Zapier will trigger a webhook that processes the content and sends back an AI generated response suggestion.
+
+The example was written for `o1`, which OpenAI has shut down. It now uses `gpt-6.2-sol`.
 
 ## Setup Instructions
 
@@ -10,17 +12,19 @@ This application uses **Resend** to send emails and **OpenAI** for LLMs. To run 
 ```
 OPENAI_API_KEY=
 QSTASH_TOKEN=
+QSTASH_CURRENT_SIGNING_KEY=
+QSTASH_NEXT_SIGNING_KEY=
 RESEND_API_KEY=
 ```
 ### 2. Deploy Your API Endpoint
 
-First, deploy your API endpoint that will receive the webhook from Zapier. The endpoint should be accessible at 
+First, deploy your API endpoint that runs the workflow. The endpoint should be accessible at 
 
 ```
 https://your-domain.com/api/analyze
 ```
 
-You can also use `ngrok` to setup a publicly accessible endpoint on your local. See [local development guide](https://upstash.com/docs/workflow/howto/local-development)
+To develop locally, run the QStash development server and start the workflow with `curl` instead of Zapier. See the [local development guide](https://upstash.com/docs/workflow/howto/local-development/development-server)
 
 ### 3. Configure Zapier Integration
 
@@ -36,12 +40,13 @@ You can also use `ngrok` to setup a publicly accessible endpoint on your local. 
 
 ![flow](./img/flow.png)
 
-#### Step 4: Configure Webhook Action
+#### Step 3: Configure Webhook Action
 1. Add a new action step
 2. Choose "Webhooks by Zapier"
 3. Select "POST" as the action event
 4. Configure the webhook with these settings:
-  - **URL**: Your API endpoint (e.g., `https://your-domain.com/api/analyze`)
+  - **URL**: `https://qstash.upstash.io/v2/trigger/https://your-domain.com/api/analyze`. This starts the workflow through QStash. With the signing keys set, the endpoint rejects requests that come from Zapier directly
+  - **Headers**: `Authorization` with the value `Bearer <QSTASH_TOKEN>`
   - **Payload Type**: `json`
   - **Data**:
     ```json

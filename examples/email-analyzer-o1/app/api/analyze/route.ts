@@ -1,5 +1,5 @@
 import { serve } from "@upstash/workflow/nextjs"
-import pdf from "pdf-parse"
+import { PDFParse } from "pdf-parse"
 
 
 type EmailPayload = {
@@ -19,17 +19,21 @@ export const { POST } = serve<EmailPayload>(async (context) => {
 
 		// Download file
 		const response = await fetch(attachment);
-		const fileContent = await response.arrayBuffer();
-		const buffer = Buffer.from(fileContent);
+		if (!response.ok) {
+			throw new Error(`Failed to download the attachment: ${response.status}`);
+		}
+		const data = await response.arrayBuffer();
 
 		// Parse PDF
+		const parser = new PDFParse({ data });
 		try {
-			const data = await pdf(buffer);
-			console.log(data)
-			return data.text;
+			const { text } = await parser.getText();
+			return text;
 		} catch (error) {
 			console.error('Error parsing PDF:', error);
 			return 'Unable to extract PDF content';
+		} finally {
+			await parser.destroy();
 		}
 	});
 
@@ -37,7 +41,7 @@ export const { POST } = serve<EmailPayload>(async (context) => {
 		token: process.env.OPENAI_API_KEY!,
 		operation: "chat.completions.create",
 		body: {
-			model: "o1",
+			model: "gpt-6.2-sol",
 			messages: [
 				{
 					role: "system",

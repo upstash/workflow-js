@@ -1,12 +1,11 @@
 {
   "name": "hono",
   "scripts": {
-    "dev": "bun run --hot -p 3001 src/index.ts"
+    "dev": "bun run --hot --port 3001 src/index.ts"
   },
   "dependencies": {
-    "@upstash/qstash": "latest",
     "@upstash/workflow": "latest",
-    "hono": "^4.6.20"
+    "hono": "^5.0.6"
   },
   "devDependencies": {
     "@types/bun": "latest"

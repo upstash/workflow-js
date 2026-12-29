@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { workflowClient } from "@/lib/workflow";
 
+// Anyone who can reach this endpoint can start a run. Add authentication and rate limiting in a real app.
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();

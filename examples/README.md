@@ -1,5 +1,5 @@
 # Workflow Examples
 
-This directory has example projects for Upstash Workflow with different frameworks.
+This directory has example projects for Upstash Workflow with different frameworks and use cases. The README of each project explains how to run it.
 
-Each project has an interface where you can enter the deployment URL, pick a workflow endpoint, enter a payload and finally call the picked workflow endpoint.
+Most projects have a page where you can start a run. The page calls a server route which starts the run with `client.trigger`, because a workflow endpoint with signing keys only accepts requests from QStash.
