@@ -30,11 +30,11 @@ describe("disabled workflow context", () => {
     test("run", async () => {
       let called = false;
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = disabledContext.run("run-step", () => {
             return 1;
           });
-          expect(throws).rejects.toThrow(WorkflowAuthError);
+          await expect(throws).rejects.toThrow(WorkflowAuthError);
           called = true;
         },
         responseFields: {
@@ -48,9 +48,9 @@ describe("disabled workflow context", () => {
     test("sleep", async () => {
       let called = false;
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = disabledContext.sleep("sleep-step", 1);
-          expect(throws).rejects.toThrow(WorkflowAuthError);
+          await expect(throws).rejects.toThrow(WorkflowAuthError);
           called = true;
         },
         responseFields: {
@@ -64,9 +64,9 @@ describe("disabled workflow context", () => {
     test("run", async () => {
       let called = false;
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = disabledContext.sleepUntil("sleepUntil-step", 1);
-          expect(throws).rejects.toThrow(WorkflowAuthError);
+          await expect(throws).rejects.toThrow(WorkflowAuthError);
           called = true;
         },
         responseFields: {
@@ -80,9 +80,9 @@ describe("disabled workflow context", () => {
     test("run", async () => {
       let called = false;
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = disabledContext.call("call-step", { url: "some-url" });
-          expect(throws).rejects.toThrow(WorkflowAuthError);
+          await expect(throws).rejects.toThrow(WorkflowAuthError);
           called = true;
         },
         responseFields: {
@@ -96,9 +96,9 @@ describe("disabled workflow context", () => {
     test("cancel", async () => {
       let called = false;
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = disabledContext.cancel();
-          expect(throws).rejects.toThrow(WorkflowAuthError);
+          await expect(throws).rejects.toThrow(WorkflowAuthError);
           called = true;
         },
         responseFields: {

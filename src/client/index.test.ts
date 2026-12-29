@@ -1814,22 +1814,22 @@ describe("workflow client", () => {
   });
 
   describe("trigger - input validation", () => {
-    test("should throw when label contains invalid characters", () => {
+    test("should throw when label contains invalid characters", async () => {
       const promise = client.trigger({
         url: WORKFLOW_ENDPOINT,
         label: "bad label!",
       });
-      expect(promise).rejects.toThrow(WorkflowNonRetryableError);
-      expect(promise).rejects.toThrow(/Invalid label/);
+      await expect(promise).rejects.toThrow(WorkflowNonRetryableError);
+      await expect(promise).rejects.toThrow(/Invalid label/);
     });
 
-    test("should throw when flowControl key contains invalid characters", () => {
+    test("should throw when flowControl key contains invalid characters", async () => {
       const promise = client.trigger({
         url: WORKFLOW_ENDPOINT,
         flowControl: { key: "bad key!", parallelism: 1 },
       });
-      expect(promise).rejects.toThrow(WorkflowNonRetryableError);
-      expect(promise).rejects.toThrow(/Invalid flow control key/);
+      await expect(promise).rejects.toThrow(WorkflowNonRetryableError);
+      await expect(promise).rejects.toThrow(/Invalid flow control key/);
     });
 
     test("should forward valid label and flow control headers", async () => {

@@ -86,7 +86,7 @@ describe("context tests", () => {
     token,
     enableTelemetry: false,
   });
-  test("should raise when there are nested steps (with run)", () => {
+  test("should raise when there are nested steps (with run)", async () => {
     const context = new WorkflowContext({
       qstashClient,
       initialPayload: "my-payload",
@@ -104,14 +104,14 @@ describe("context tests", () => {
         });
       });
     };
-    expect(throws).toThrow(
+    await expect(throws()).rejects.toThrow(
       new WorkflowError(
         "A step can not be run inside another step. Tried to run 'inner step' inside 'outer step'"
       )
     );
   });
 
-  test("should raise when there are nested steps (with sleep)", () => {
+  test("should raise when there are nested steps (with sleep)", async () => {
     const context = new WorkflowContext({
       qstashClient,
       initialPayload: "my-payload",
@@ -127,14 +127,14 @@ describe("context tests", () => {
         await context.sleep("inner sleep", 2);
       });
     };
-    expect(throws).toThrow(
+    await expect(throws()).rejects.toThrow(
       new WorkflowError(
         "A step can not be run inside another step. Tried to run 'inner sleep' inside 'outer step'"
       )
     );
   });
 
-  test("should raise when there are nested steps (with sleepUntil)", () => {
+  test("should raise when there are nested steps (with sleepUntil)", async () => {
     const context = new WorkflowContext({
       qstashClient,
       initialPayload: "my-payload",
@@ -150,14 +150,14 @@ describe("context tests", () => {
         await context.sleepUntil("inner sleepUntil", 2);
       });
     };
-    expect(throws).toThrow(
+    await expect(throws()).rejects.toThrow(
       new WorkflowError(
         "A step can not be run inside another step. Tried to run 'inner sleepUntil' inside 'outer step'"
       )
     );
   });
 
-  test("should raise when there are nested steps (with call)", () => {
+  test("should raise when there are nested steps (with call)", async () => {
     const context = new WorkflowContext({
       qstashClient,
       initialPayload: "my-payload",
@@ -173,7 +173,7 @@ describe("context tests", () => {
         await context.call("inner call", { url: "https://some-url.com" });
       });
     };
-    expect(throws).toThrow(
+    await expect(throws()).rejects.toThrow(
       new WorkflowError(
         "A step can not be run inside another step. Tried to run 'inner call' inside 'outer step'"
       )
@@ -252,9 +252,11 @@ describe("context tests", () => {
 
       const eventId = "my-event-id";
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () => context.waitForEvent("my-step", eventId);
-          expect(throws).toThrowError("Aborting workflow after executing step 'my-step'.");
+          await expect(throws()).rejects.toThrowError(
+            "Aborting workflow after executing step 'my-step'."
+          );
         },
         responseFields: {
           status: 200,
@@ -305,13 +307,15 @@ describe("context tests", () => {
 
       const eventId = "my-event-id";
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () =>
             Promise.all([
               context.waitForEvent("my-wait-step", eventId, { timeout: 20 }),
               context.run("my-run-step", () => "foo"),
             ]);
-          expect(throws).toThrowError("Aborting workflow after executing step 'my-wait-step'.");
+          await expect(throws()).rejects.toThrowError(
+            "Aborting workflow after executing step 'my-wait-step'."
+          );
         },
         responseFields: {
           status: 200,
@@ -375,7 +379,7 @@ describe("context tests", () => {
         workflowRunCreatedAt: 0,
       });
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () =>
             context.call("my-step", {
               url,
@@ -389,7 +393,9 @@ describe("context tests", () => {
               retryDelay: retryDelay,
               timeout: 30,
             });
-          expect(throws).toThrowError("Aborting workflow after executing step 'my-step'.");
+          await expect(throws()).rejects.toThrowError(
+            "Aborting workflow after executing step 'my-step'."
+          );
         },
         responseFields: {
           status: 200,
@@ -454,14 +460,16 @@ describe("context tests", () => {
         workflowRunCreatedAt: 0,
       });
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () =>
             context.call("my-step", {
               url,
               body,
               headers: { "my-header": "my-value" },
             });
-          expect(throws).toThrowError("Aborting workflow after executing step 'my-step'.");
+          await expect(throws()).rejects.toThrowError(
+            "Aborting workflow after executing step 'my-step'."
+          );
         },
         responseFields: {
           status: 200,
@@ -516,7 +524,7 @@ describe("context tests", () => {
         workflowRunCreatedAt: 0,
       });
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () =>
             context.call("my-step", {
               url,
@@ -524,7 +532,9 @@ describe("context tests", () => {
               headers: { "my-header": "my-value" },
               method: "PATCH",
             });
-          expect(throws).toThrowError("Aborting workflow after executing step 'my-step'.");
+          await expect(throws()).rejects.toThrowError(
+            "Aborting workflow after executing step 'my-step'."
+          );
         },
         responseFields: {
           status: 200,
@@ -604,7 +614,7 @@ describe("context tests", () => {
       });
 
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () =>
             // @ts-expect-error checking private method
             context.api.callApi("call step", {
@@ -612,7 +622,7 @@ describe("context tests", () => {
                 name: "llm",
               },
             });
-          expect(throws).toThrowError("A Provider must be provided.");
+          await expect(throws()).rejects.toThrowError("A Provider must be provided.");
         },
         responseFields: {
           status: 200,
@@ -634,7 +644,7 @@ describe("context tests", () => {
       });
 
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () =>
             // @ts-expect-error checking private method
             context.api.callApi("call step", {
@@ -643,7 +653,7 @@ describe("context tests", () => {
                 provider: upstash(),
               },
             });
-          expect(throws).toThrowError("Upstash provider isn't supported.");
+          await expect(throws()).rejects.toThrowError("Upstash provider isn't supported.");
         },
         responseFields: {
           status: 200,
@@ -668,7 +678,7 @@ describe("context tests", () => {
       const stepName = "call step";
       const timeout = "10s";
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () =>
             context.api.openai.call(stepName, {
               token: openAIToken,
@@ -685,7 +695,7 @@ describe("context tests", () => {
                 ],
               },
             });
-          expect(throws).toThrowError(
+          await expect(throws()).rejects.toThrowError(
             "This is an Upstash Workflow error thrown after a step executes"
           );
         },
@@ -750,7 +760,7 @@ describe("context tests", () => {
       const stepName = "call step";
       const timeout = "10s";
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () =>
             context.api.openai.call(stepName, {
               token: openAIToken,
@@ -768,7 +778,7 @@ describe("context tests", () => {
                 ],
               },
             });
-          expect(throws).toThrowError(
+          await expect(throws()).rejects.toThrowError(
             "This is an Upstash Workflow error thrown after a step executes"
           );
         },
@@ -834,7 +844,7 @@ describe("context tests", () => {
       const stepName = "call step";
       const timeout = "10s";
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () =>
             context.api.resend.call(stepName, {
               timeout,
@@ -849,7 +859,7 @@ describe("context tests", () => {
                 "content-type": "application/json",
               },
             });
-          expect(throws).toThrowError(
+          await expect(throws()).rejects.toThrowError(
             "This is an Upstash Workflow error thrown after a step executes"
           );
         },
@@ -919,7 +929,7 @@ describe("context tests", () => {
       const method = "GET";
 
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () =>
             context.api.anthropic.call(stepName, {
               token: anthropicToken,
@@ -939,7 +949,7 @@ describe("context tests", () => {
                 ],
               },
             });
-          expect(throws).toThrowError(
+          await expect(throws()).rejects.toThrowError(
             "This is an Upstash Workflow error thrown after a step executes"
           );
         },
@@ -1005,9 +1015,9 @@ describe("context tests", () => {
       });
 
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () => context.createWebhook("create-webhook-step");
-          expect(throws).toThrowError(
+          await expect(throws()).rejects.toThrowError(
             "Aborting workflow after executing step 'create-webhook-step'."
           );
         },
@@ -1058,9 +1068,9 @@ describe("context tests", () => {
       };
 
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () => context.waitForWebhook("wait-webhook-step", webhook, "30s");
-          expect(throws).toThrowError(
+          await expect(throws()).rejects.toThrowError(
             "Aborting workflow after executing step 'wait-webhook-step'."
           );
         },
@@ -1111,9 +1121,11 @@ describe("context tests", () => {
 
       // First create webhook
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () => context.createWebhook("create-webhook");
-          expect(throws).toThrowError("Aborting workflow after executing step 'create-webhook'.");
+          await expect(throws()).rejects.toThrowError(
+            "Aborting workflow after executing step 'create-webhook'."
+          );
         },
         responseFields: {
           status: 200,
@@ -1166,8 +1178,8 @@ describe("context tests", () => {
         body: undefined,
         label: "bad label!",
       });
-      expect(promise).rejects.toThrow(WorkflowNonRetryableError);
-      expect(promise).rejects.toThrow(/Invalid label/);
+      await expect(promise).rejects.toThrow(WorkflowNonRetryableError);
+      await expect(promise).rejects.toThrow(/Invalid label/);
     });
 
     test("context.invoke should reject invalid flow control key", async () => {
@@ -1178,8 +1190,8 @@ describe("context tests", () => {
         body: undefined,
         flowControl: { key: "bad key!", parallelism: 1 },
       });
-      expect(promise).rejects.toThrow(WorkflowNonRetryableError);
-      expect(promise).rejects.toThrow(/Invalid flow control key/);
+      await expect(promise).rejects.toThrow(WorkflowNonRetryableError);
+      await expect(promise).rejects.toThrow(/Invalid flow control key/);
     });
 
     test("context.call should reject invalid flow control key", async () => {
@@ -1188,20 +1200,22 @@ describe("context tests", () => {
         url: "https://some-website.com",
         flowControl: { key: "bad key!", parallelism: 1 },
       });
-      expect(promise).rejects.toThrow(WorkflowNonRetryableError);
-      expect(promise).rejects.toThrow(/Invalid flow control key/);
+      await expect(promise).rejects.toThrow(WorkflowNonRetryableError);
+      await expect(promise).rejects.toThrow(/Invalid flow control key/);
     });
 
     test("context.call should accept valid flow control key and forward headers", async () => {
       const context = buildContext();
       await mockQStashServer({
-        execute: () => {
+        execute: async () => {
           const throws = () =>
             context.call("call-step", {
               url: "https://some-website.com",
               flowControl: { key: "valid-key_1.0", parallelism: 3 },
             });
-          expect(throws).toThrowError("Aborting workflow after executing step 'call-step'.");
+          await expect(throws()).rejects.toThrowError(
+            "Aborting workflow after executing step 'call-step'."
+          );
         },
         responseFields: {
           status: 200,

@@ -171,7 +171,7 @@ describe("Upstash-Workflow-CreatedAt", () => {
             invokeCount: 0,
             dispatchDebug: async () => {},
           });
-          expect(throws).rejects.toBeInstanceOf(WorkflowAbort);
+          await expect(throws).rejects.toBeInstanceOf(WorkflowAbort);
           await throws.catch(() => {});
         },
         responseFields: { body: [{ messageId: "a" }, { messageId: "b" }], status: 200 },

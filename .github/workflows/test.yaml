@@ -1,7 +1,12 @@
 name: Tests
 
 on:
-  workflow_call:
+  pull_request:
+  schedule:
+    - cron: "0 0 * * *"
+
+permissions:
+  contents: read
 
 env:
   QSTASH_TOKEN: ${{ secrets.QSTASH_TOKEN }}
@@ -12,6 +17,8 @@ env:
 
 jobs:
   local-tests:
+    # Fork PRs have no secrets and cannot publish the ci version.
+    if: github.repository_owner == 'upstash' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
 
     name: Upstash Workflow Tests
@@ -613,6 +620,10 @@ jobs:
         working-directory: examples/tanstack-start
 
   release:
+    if: github.repository_owner == 'upstash' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      id-token: write
+      contents: read
     concurrency: release
     outputs:
       version: ${{ steps.version.outputs.version }}
