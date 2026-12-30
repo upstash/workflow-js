@@ -363,10 +363,57 @@ export class LazySleepUntilStep extends BaseLazyStep {
   }
 }
 
+/**
+ * Normalizes the headers passed to `context.call`.
+ *
+ * - headers with `undefined` or `null` values are dropped, so that they are
+ *   not sent as the strings "undefined" or "null".
+ * - `content-type` is matched case-insensitively and the last one wins. An
+ *   empty or whitespace-only value (or `undefined`/`null`) clears it.
+ *
+ * @param headers headers passed to `context.call`
+ * @returns the headers to forward, the content type to send (if any) and
+ *   whether the content type was set explicitly
+ */
+export const normalizeCallHeaders = (headers: Record<string, string | null | undefined>) => {
+  const normalized: Record<string, string> = {};
+  let contentTypeKey: string | undefined;
+  let hasContentType = false;
+
+  for (const [key, value] of Object.entries(headers)) {
+    const isContentType = key.toLowerCase() === "content-type";
+    if (isContentType) {
+      hasContentType = true;
+      if (contentTypeKey !== undefined) {
+        delete normalized[contentTypeKey];
+        contentTypeKey = undefined;
+      }
+    }
+
+    if (value === undefined || value === null) {
+      continue;
+    }
+
+    if (isContentType) {
+      if (typeof value === "string" && value.trim() === "") {
+        continue;
+      }
+      contentTypeKey = key;
+    }
+    normalized[key] = value;
+  }
+
+  return {
+    headers: normalized,
+    contentType: contentTypeKey === undefined ? undefined : normalized[contentTypeKey],
+    hasContentType,
+  };
+};
+
 export class LazyCallStep<TResult = unknown> extends BaseLazyStep<CallResponse<TResult>> {
   private readonly url: string;
   private readonly method: HTTPMethods;
-  private readonly body?: string;
+  public readonly body?: string;
   public readonly headers: Record<string, string>;
   public readonly retries: number;
   public readonly retryDelay?: string;
@@ -502,7 +549,10 @@ export class LazyCallStep<TResult = unknown> extends BaseLazyStep<CallResponse<T
     }
 
     const forwardedHeaders = Object.fromEntries(
-      Object.entries(this.headers).map(([header, value]) => [`Upstash-Forward-${header}`, value])
+      Object.entries(normalizeCallHeaders(this.headers).headers).map(([header, value]) => [
+        `Upstash-Forward-${header}`,
+        value,
+      ])
     );
 
     return {
